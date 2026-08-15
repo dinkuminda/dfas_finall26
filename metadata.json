@@ -1,0 +1,6 @@
+{
+  "name": "ICS Data & Evidence Structuring System",
+  "description": "Digital File Archive System and Evidence Structuring Portal for Immigration and Citizenship Services, backed by PostgreSQL Cloud SQL and Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
