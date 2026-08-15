@@ -673,8 +673,9 @@ function RecordModuleView({
                         </button>
                         <button
                           onClick={() => {
-                            if (confirm(`Are you sure you want to delete record for ${record.fullName}?`)) {
-                              onDeleteRecord && onDeleteRecord(record.id, record.rawRecord?.source || record.rawRecord?.module);
+                            if (confirm(`Are you sure you want to permanently delete the archive record for "${record.fullName}"?`)) {
+                              const targetId = record.id || record.personalIdNo || record.rawRecord?.id || record.rawRecord?.personalIdNo;
+                              onDeleteRecord && onDeleteRecord(targetId, record.rawRecord || record);
                             }
                           }}
                           className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl border border-rose-200/80 transition cursor-pointer"
@@ -898,10 +899,10 @@ function RecordModuleView({
             if (onEditRecord) onEditRecord(rec);
           }}
           onDelete={(rec) => {
-            const targetId = rec?.id || rec?.rawRecord?.id || detailModalRecord?.id || detailModalRecord?.rawRecord?.id;
+            const targetId = rec?.id || rec?.personalIdNo || rec?.rawRecord?.id || rec?.rawRecord?.personalIdNo || detailModalRecord?.id || detailModalRecord?.personalIdNo;
             setDetailModalRecord(null);
             if (onDeleteRecord && targetId) {
-              onDeleteRecord(targetId, title);
+              onDeleteRecord(targetId, rec?.rawRecord || rec);
             }
           }}
           onRefreshAttachments={onRefreshAttachments}
@@ -2170,12 +2171,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteVisa = async (id: string) => {
-    setVisas((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).visaNumber !== id));
+  const handleDeleteVisa = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.visaNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setVisas((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).visaNumber !== id && (r as any).passportNumber !== id));
     try {
-      const res = await fetch(`/api/visas/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/visas/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
-        await fetch(`/api/records/visa/${id}`, { method: "DELETE" });
+        await fetch(`/api/records/visa/${encodeURIComponent(id)}`, { method: "DELETE" });
       }
       await loadAllData();
     } catch (err) {
@@ -2184,12 +2187,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteEritrean = async (id: string) => {
-    setEritreanIds((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).eritreanIdNumber !== id));
+  const handleDeleteEritrean = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.eritreanIdNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setEritreanIds((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).eritreanIdNumber !== id && (r as any).passportNumber !== id));
     try {
-      const res = await fetch(`/api/eritrean/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/eritrean/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
-        await fetch(`/api/records/eritrean/${id}`, { method: "DELETE" });
+        await fetch(`/api/records/eritrean/${encodeURIComponent(id)}`, { method: "DELETE" });
       }
       await loadAllData();
     } catch (err) {
@@ -2198,12 +2203,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteEoid = async (id: string) => {
-    setEoids((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).eoidNumber !== id));
+  const handleDeleteEoid = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.eoidNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setEoids((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).eoidNumber !== id && (r as any).passportNumber !== id));
     try {
-      const res = await fetch(`/api/eoid/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/eoid/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
-        await fetch(`/api/records/eoid/${id}`, { method: "DELETE" });
+        await fetch(`/api/records/eoid/${encodeURIComponent(id)}`, { method: "DELETE" });
       }
       await loadAllData();
     } catch (err) {
@@ -2212,12 +2219,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteAlien = async (id: string) => {
-    setAlienPassports((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).alienPassportNumber !== id));
+  const handleDeleteAlien = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.alienPassportNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setAlienPassports((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).alienPassportNumber !== id && (r as any).passportNumber !== id));
     try {
-      const res = await fetch(`/api/alien-passports/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/alien-passports/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
-        await fetch(`/api/records/alien/${id}`, { method: "DELETE" });
+        await fetch(`/api/records/alien/${encodeURIComponent(id)}`, { method: "DELETE" });
       }
       await loadAllData();
     } catch (err) {
@@ -2226,12 +2235,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteResidence = async (id: string) => {
-    setResidences((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).residenceIdNumber !== id));
+  const handleDeleteResidence = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.residenceIdNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setResidences((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).residenceIdNumber !== id && (r as any).passportNumber !== id));
     try {
-      const res = await fetch(`/api/residence/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/residence/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
-        await fetch(`/api/records/residence/${id}`, { method: "DELETE" });
+        await fetch(`/api/records/residence/${encodeURIComponent(id)}`, { method: "DELETE" });
       }
       await loadAllData();
     } catch (err) {
@@ -2240,12 +2251,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteEtd = async (id: string) => {
-    setEtds((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).etdNumber !== id));
+  const handleDeleteEtd = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.etdNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setEtds((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).etdNumber !== id && (r as any).passportNumber !== id));
     try {
-      const res = await fetch(`/api/etd/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/etd/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
-        await fetch(`/api/records/etd/${id}`, { method: "DELETE" });
+        await fetch(`/api/records/etd/${encodeURIComponent(id)}`, { method: "DELETE" });
       }
       await loadAllData();
     } catch (err) {
@@ -2254,12 +2267,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteYellowCard = async (id: string) => {
-    setEoids((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).eoidNumber !== id));
+  const handleDeleteYellowCard = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.eoidNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setEoids((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).eoidNumber !== id && (r as any).passportNumber !== id));
     try {
-      const res = await fetch(`/api/eoid/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/eoid/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
-        await fetch(`/api/records/eoid/${id}`, { method: "DELETE" });
+        await fetch(`/api/records/eoid/${encodeURIComponent(id)}`, { method: "DELETE" });
       }
       await loadAllData();
     } catch (err) {

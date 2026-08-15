@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  # -------------------------------------------------------------------------
+  # 1. Local Dedicated PostgreSQL Database Server (Port 5432)
+  # -------------------------------------------------------------------------
+  ics-postgres:
+    image: postgres:16-alpine
+    container_name: ics-postgres-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ics_immigration_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      # Exposed locally so DB admin tools (pgAdmin, DBeaver) can connect directly over LAN
+      - "5432:5432"
+    volumes:
+      - ics_pg_data:/var/lib/postgresql/data
+      # Auto-execute schema and seed users on first initialization
+      - ./ddl.sql:/docker-entrypoint-initdb.d/01_ddl.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ics_immigration_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ics_local_net
+
+  # -------------------------------------------------------------------------
+  # 2. ICS Digital File Archival Application Server (Port 3000)
+  # -------------------------------------------------------------------------
+  ics-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    container_name: ics-archival-app
+    restart: unless-stopped
+    depends_on:
+      ics-postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LOCAL_NETWORK_ONLY: "true"
+      AIR_GAPPED_MODE: "true"
+      DATABASE_URL: postgresql://postgres:postgrespassword@ics-postgres:5432/ics_immigration_db
+      DB_HOST: ics-postgres
+      DB_PORT: 5432
+      DB_NAME: ics_immigration_db
+      DB_USER: postgres
+      DB_PASSWORD: postgrespassword
+      DB_SSL: "false"
+    ports:
+      # Bound to all interfaces (0.0.0.0) so LAN workstations can access via http://<HOST_LAN_IP>:3000
+      - "3000:3000"
+    volumes:
+      - ics_local_dossiers:/var/ics/dossiers
+      - ics_local_backups:/var/ics/local_backups
+    networks:
+      - ics_local_net
+
+volumes:
+  ics_pg_data:
+    name: ics_postgres_volume
+  ics_local_dossiers:
+    name: ics_scanned_dossiers_volume
+  ics_local_backups:
+    name: ics_database_backups_volume
+
+networks:
+  ics_local_net:
+    name: ics_internal_lan_net
+    driver: bridge

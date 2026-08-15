@@ -557,6 +557,35 @@ export function createMockDbProxy() {
         };
       }
 
+      if (lower.includes("delete from")) {
+        for (const tableName of Object.keys(inMemoryStore)) {
+          if (lower.includes(tableName.toLowerCase())) {
+            const tableData = inMemoryStore[tableName] || [];
+            // If query contains WHERE, extract identifier literals
+            const matches = sqlString.match(/'([^']+)'/g);
+            if (matches && matches.length > 0) {
+              const idsToMatch = matches.map((m) => m.replace(/'/g, "").trim().toLowerCase());
+              const deletedRows: any[] = [];
+              inMemoryStore[tableName] = tableData.filter((item) => {
+                const itemVals = Object.values(item).map((v) => String(v || "").toLowerCase());
+                const isMatch = idsToMatch.some((idVal) => itemVals.includes(idVal));
+                if (isMatch) {
+                  deletedRows.push(item);
+                  return false;
+                }
+                return true;
+              });
+              return { rows: deletedRows };
+            } else {
+              // Delete all
+              const deletedRows = [...tableData];
+              inMemoryStore[tableName] = [];
+              return { rows: deletedRows };
+            }
+          }
+        }
+      }
+
       if (lower.includes("select * from")) {
         for (const tableName of Object.keys(inMemoryStore)) {
           if (lower.includes(tableName.toLowerCase())) {

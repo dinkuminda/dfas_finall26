@@ -318,15 +318,15 @@ BEGIN
 END $$;
 
 -- =========================================================================
--- SEED DATA: SUPER ADMIN & DEFAULT ACCOUNTS (Password: Admin12*)
--- Bcrypt Hash for 'Admin12*': $2a$10$WpS5n09L2M5k1p2kE0.P3eG8N3kZ3L8h2V5t4d6w8r0q1y2u3i4o5
+-- SEED DATA: DEFAULT ACCOUNTS FOR ALL 5 ROLES (Password: Admin12*)
+-- Bcrypt Hash for 'Admin12*': $2a$10$tZ2I0G5R5N7jK8L9M0O1PuY3hG5s4e3w2q1a0z9y8x7w6v5u4t3s2
 -- =========================================================================
 INSERT INTO users (email, full_name, role, department, password_hash, clearances, permission, is_active)
 VALUES 
 (
     'dinkuh12@gmail.com', 
     'Primary Administrator', 
-    'super_admin', 
+    'Super Admin (System Configuration)', 
     'Immigration Evidence Structuring', 
     '$2a$10$tZ2I0G5R5N7jK8L9M0O1PuY3hG5s4e3w2q1a0z9y8x7w6v5u4t3s2', 
     '["visas","eritrean","eoid","eoid_minor","residence","etd","alien_passport"]', 
@@ -336,11 +336,51 @@ VALUES
 (
     'admin@ics.gov.et', 
     'ICS System Super Admin', 
-    'super_admin', 
+    'Super Admin (System Configuration)', 
     'Headquarters IT & Archives', 
     '$2a$10$tZ2I0G5R5N7jK8L9M0O1PuY3hG5s4e3w2q1a0z9y8x7w6v5u4t3s2', 
     '["visas","eritrean","eoid","eoid_minor","residence","etd","alien_passport"]', 
     'Full Access', 
+    TRUE
+),
+(
+    'manager@ics.gov.et', 
+    'Immigration Operations Manager', 
+    'Admin (Administrative & Management Access)', 
+    'Immigration Evidence Structuring', 
+    '$2a$10$tZ2I0G5R5N7jK8L9M0O1PuY3hG5s4e3w2q1a0z9y8x7w6v5u4t3s2', 
+    '["visas","eritrean","eoid","eoid_minor","residence","etd","alien_passport"]', 
+    'Full Access', 
+    TRUE
+),
+(
+    'supervisor@ics.gov.et', 
+    'Case Verification Supervisor', 
+    'Supervisor (Approval & Team Management)', 
+    'Immigration Evidence Structuring', 
+    '$2a$10$tZ2I0G5R5N7jK8L9M0O1PuY3hG5s4e3w2q1a0z9y8x7w6v5u4t3s2', 
+    '["visas","eritrean","eoid","residence"]', 
+    'Add, View, Edit, Export', 
+    TRUE
+),
+(
+    'editor@ics.gov.et', 
+    'Data Entry & Scanning Officer', 
+    'Editor (Read + Write/Upload/Edit)', 
+    'Immigration Evidence Structuring', 
+    '$2a$10$tZ2I0G5R5N7jK8L9M0O1PuY3hG5s4e3w2q1a0z9y8x7w6v5u4t3s2', 
+    '["visas","eoid","residence"]', 
+    'Add, View, Edit', 
+    TRUE
+),
+(
+    'viewer@ics.gov.et', 
+    'Document Auditor / Inspector', 
+    'Viewer (Can ONLY Read/View files)', 
+    'Audit & Legal Compliance', 
+    '$2a$10$tZ2I0G5R5N7jK8L9M0O1PuY3hG5s4e3w2q1a0z9y8x7w6v5u4t3s2', 
+    '["visas","eritrean","eoid","residence","etd","alien_passport"]', 
+    'View', 
     TRUE
 )
 ON CONFLICT (email) DO NOTHING;

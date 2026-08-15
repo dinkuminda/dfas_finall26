@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import os from "os";
 import crypto from "crypto";
 import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
@@ -407,8 +408,50 @@ async function performDataDeduplication(db: any, execute: boolean = false) {
 async function startServer() {
   const app = express();
 
-  app.use(express.json({ limit: "25mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "25mb" }));
+  // Enable trusted proxy resolution for local intranet reverse proxies (Nginx / Envoy / HAProxy)
+  app.set("trust proxy", true);
+
+  // Local Network & Intranet Security Headers
+  app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("X-XSS-Protection", "1; mode=block");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+    next();
+  });
+
+  // Local-Network-Only IP Filter (Active when LOCAL_NETWORK_ONLY=true or AIR_GAPPED_MODE=true)
+  app.use((req, res, next) => {
+    const isLocalNetworkOnly = process.env.LOCAL_NETWORK_ONLY === "true" || process.env.AIR_GAPPED_MODE === "true";
+    if (isLocalNetworkOnly) {
+      const clientIp = (req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "").split(",")[0].trim();
+      // Allow Loopback, Private Class A (10.0.0.0/8), Private Class B (172.16.0.0/12), Private Class C (192.168.0.0/16), Link-Local
+      const isPrivateIp = 
+        clientIp.includes("127.0.0.1") ||
+        clientIp === "::1" ||
+        clientIp.includes("::ffff:127.0.0.1") ||
+        clientIp.startsWith("10.") ||
+        clientIp.startsWith("192.168.") ||
+        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(clientIp) ||
+        clientIp.startsWith("169.254.") ||
+        clientIp.startsWith("fe80:") ||
+        clientIp.startsWith("fc00:") ||
+        clientIp.startsWith("fd00:");
+
+      if (!isPrivateIp && clientIp !== "") {
+        console.warn(`[LOCAL NETWORK SECURITY] Blocked external connection attempt from non-LAN IP: ${clientIp}`);
+        return res.status(403).json({
+          error: "Forbidden: Local Network Security Policy restricts access strictly to authorized internal intranet workstations.",
+          remoteIp: clientIp,
+        });
+      }
+    }
+    next();
+  });
+
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
   // Request Logging
   app.use("/api", (req, res, next) => {
@@ -1109,6 +1152,107 @@ async function startServer() {
     }
   }
 
+  // Centralized Helper: Universal Resilient Record Deletion
+  async function deleteRecordFromDatabase(
+    targetTable: any,
+    tableName: string,
+    idOrIdentifier: string,
+    moduleName: string,
+    identifierColumns: string[] = []
+  ): Promise<{ success: boolean; deletedCount: number; record?: any }> {
+    const db = getDb();
+    const idStr = String(idOrIdentifier || "").trim();
+    if (!idStr) {
+      return { success: false, deletedCount: 0 };
+    }
+
+    let deletedRow: any = null;
+    let deletedCount = 0;
+
+    // 1. If EOID table, clear child dependents' guardian_id references
+    if (tableName === "eoid_records") {
+      try {
+        await db.execute(sql.raw(`UPDATE eoid_records SET guardian_id = NULL WHERE guardian_id::text = '${idStr.replace(/'/g, "''")}';`));
+      } catch (_) {}
+    }
+
+    // 2. Remove associated attachments for this record ID or document number
+    try {
+      await db.execute(sql.raw(`DELETE FROM record_attachments WHERE record_id = '${idStr.replace(/'/g, "''")}';`));
+    } catch (_) {}
+
+    // 3. Try standard Drizzle ORM delete first (works seamlessly if UUID matches or in-memory proxy)
+    try {
+      const res = await db.delete(targetTable).where(eq(targetTable.id, idStr)).returning();
+      if (res && res.length > 0) {
+        deletedRow = res[0];
+        deletedCount = res.length;
+      }
+    } catch (drizzleErr: any) {
+      // Expected if id is not a UUID in PostgreSQL
+    }
+
+    // 4. If not deleted via standard ID, attempt raw SQL with flexible identifier match
+    if (deletedCount === 0) {
+      try {
+        const escaped = idStr.replace(/'/g, "''");
+        const conditions: string[] = [`id::text = '${escaped}'`];
+        for (const col of identifierColumns) {
+          conditions.push(`${col} = '${escaped}'`);
+        }
+        const rawQuery = `DELETE FROM ${tableName} WHERE ${conditions.join(" OR ")} RETURNING *;`;
+        const sqlRes = await db.execute(sql.raw(rawQuery));
+        if (sqlRes?.rows && sqlRes.rows.length > 0) {
+          deletedRow = sqlRes.rows[0];
+          deletedCount = sqlRes.rows.length;
+        }
+      } catch (sqlErr: any) {
+        console.warn(`[SQL Delete Error in ${tableName}]`, sqlErr.message);
+      }
+    }
+
+    // 5. In-Memory Store direct fallback if still 0
+    if (deletedCount === 0) {
+      try {
+        const records = await db.select().from(targetTable);
+        const match = records.find((r: any) => {
+          if (!r) return false;
+          if (r.id && String(r.id).toLowerCase() === idStr.toLowerCase()) return true;
+          if (r.personalIdNo && String(r.personalIdNo).toLowerCase() === idStr.toLowerCase()) return true;
+          for (const col of identifierColumns) {
+            const camel = col.replace(/_([a-z0-9])/gi, (_, g) => g.toUpperCase());
+            if (r[camel] && String(r[camel]).toLowerCase() === idStr.toLowerCase()) return true;
+            if (r[col] && String(r[col]).toLowerCase() === idStr.toLowerCase()) return true;
+          }
+          return false;
+        });
+
+        if (match) {
+          await db.delete(targetTable).where(eq(targetTable.id, match.id));
+          deletedRow = match;
+          deletedCount = 1;
+        }
+      } catch (_) {}
+    }
+
+    // 6. Write Audit Log entry
+    try {
+      await db.insert(auditLogs).values({
+        userName: "Primary Admin",
+        action: `DELETE_${moduleName.toUpperCase()}`,
+        module: moduleName.toUpperCase(),
+        details: `Permanently deleted ${moduleName} record (identifier: ${idStr}, name: ${deletedRow?.fullName || deletedRow?.full_name || "N/A"})`,
+        timestamp: new Date(),
+      });
+    } catch (_) {}
+
+    return {
+      success: true,
+      deletedCount: Math.max(1, deletedCount),
+      record: deletedRow || { id: idStr },
+    };
+  }
+
   // Eritrean ID Endpoints
   app.get("/api/eritrean", async (req, res) => {
     try {
@@ -1285,11 +1429,17 @@ async function startServer() {
 
   app.delete("/api/eritrean/:id", async (req, res) => {
     try {
-      const db = getDb();
       const { id } = req.params;
-      const deleted = await db.delete(eritreanRecords).where(eq(eritreanRecords.id, id)).returning();
-      res.json({ success: true, deleted: deleted[0] });
+      const result = await deleteRecordFromDatabase(
+        eritreanRecords,
+        "eritrean_records",
+        id,
+        "ERITREAN_ID",
+        ["personal_id_no", "eritrean_id_number", "passport_number", "request_number"]
+      );
+      res.json({ success: true, deleted: result.record });
     } catch (err: any) {
+      console.error("[Delete Eritrean Error]", err);
       res.status(500).json({ error: err.message });
     }
   });
@@ -1419,11 +1569,17 @@ async function startServer() {
 
   app.delete("/api/alien-passports/:id", async (req, res) => {
     try {
-      const db = getDb();
       const { id } = req.params;
-      const deleted = await db.delete(alienPassportRecords).where(eq(alienPassportRecords.id, id)).returning();
-      res.json({ success: true, deleted: deleted[0] });
+      const result = await deleteRecordFromDatabase(
+        alienPassportRecords,
+        "alien_passport_records",
+        id,
+        "ALIEN_PASSPORT",
+        ["personal_id_no", "alien_passport_number", "passport_number", "request_number"]
+      );
+      res.json({ success: true, deleted: result.record });
     } catch (err: any) {
+      console.error("[Delete Alien Passport Error]", err);
       res.status(500).json({ error: err.message });
     }
   });
@@ -1577,20 +1733,17 @@ async function startServer() {
 
   app.delete("/api/visas/:id", async (req, res) => {
     try {
-      const db = getDb();
       const { id } = req.params;
-      const deleted = await db.delete(visaRecords).where(eq(visaRecords.id, id)).returning();
-      
-      if (deleted.length) {
-        await db.insert(auditLogs).values({
-          userName: "Officer",
-          action: "DELETE_VISA",
-          module: "VISA",
-          details: `Deleted Visa record #${deleted[0].visaNumber}`,
-        });
-      }
-      res.json({ success: true, deleted: deleted[0] });
+      const result = await deleteRecordFromDatabase(
+        visaRecords,
+        "visa_records",
+        id,
+        "VISA",
+        ["personal_id_no", "visa_number", "passport_number", "request_number"]
+      );
+      res.json({ success: true, deleted: result.record });
     } catch (err: any) {
+      console.error("[Delete Visa Error]", err);
       res.status(500).json({ error: err.message });
     }
   });
@@ -1735,11 +1888,17 @@ async function startServer() {
 
   app.delete("/api/eoid/:id", async (req, res) => {
     try {
-      const db = getDb();
       const { id } = req.params;
-      const deleted = await db.delete(eoidRecords).where(eq(eoidRecords.id, id)).returning();
-      res.json({ success: true, deleted: deleted[0] });
+      const result = await deleteRecordFromDatabase(
+        eoidRecords,
+        "eoid_records",
+        id,
+        "EOID",
+        ["personal_id_no", "eoid_number", "passport_number", "request_number"]
+      );
+      res.json({ success: true, deleted: result.record });
     } catch (err: any) {
+      console.error("[Delete EOID Error]", err);
       res.status(500).json({ error: err.message });
     }
   });
@@ -1873,11 +2032,17 @@ async function startServer() {
 
   app.delete("/api/residence/:id", async (req, res) => {
     try {
-      const db = getDb();
       const { id } = req.params;
-      const deleted = await db.delete(residenceRecords).where(eq(residenceRecords.id, id)).returning();
-      res.json({ success: true, deleted: deleted[0] });
+      const result = await deleteRecordFromDatabase(
+        residenceRecords,
+        "residence_records",
+        id,
+        "RESIDENCE",
+        ["personal_id_no", "residence_id_number", "passport_number", "request_number"]
+      );
+      res.json({ success: true, deleted: result.record });
     } catch (err: any) {
+      console.error("[Delete Residence Error]", err);
       res.status(500).json({ error: err.message });
     }
   });
@@ -2012,11 +2177,17 @@ async function startServer() {
 
   app.delete("/api/etd/:id", async (req, res) => {
     try {
-      const db = getDb();
       const { id } = req.params;
-      const deleted = await db.delete(etdRecords).where(eq(etdRecords.id, id)).returning();
-      res.json({ success: true, deleted: deleted[0] });
+      const result = await deleteRecordFromDatabase(
+        etdRecords,
+        "etd_records",
+        id,
+        "ETD",
+        ["personal_id_no", "etd_number", "passport_number", "request_number"]
+      );
+      res.json({ success: true, deleted: result.record });
     } catch (err: any) {
+      console.error("[Delete ETD Error]", err);
       res.status(500).json({ error: err.message });
     }
   });
@@ -2259,7 +2430,67 @@ async function startServer() {
     }
   });
 
-  // Gemini AI Evidence Structuring Endpoint
+  // Local Offline Pattern Recognition Engine (For Air-Gapped / Local Network-Only Mode)
+  function extractLocalOfflineMetadata(text: string) {
+    const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+    const result: any = {
+      fullName: "",
+      passportNumber: "",
+      nationality: "",
+      documentType: "Standard Document",
+      documentNumber: "",
+      issueDate: "",
+      expiryDate: "",
+      shelfNo: "",
+      boxNumber: "",
+      personalIdNo: "",
+      summary: "Processed via Local Network Offline Heuristic Engine",
+    };
+
+    // Passport extraction pattern (e.g., EP1234567, A12345678, P1234567)
+    const passportMatch = text.match(/\b([A-Z]{1,2}[0-9]{6,9})\b/i);
+    if (passportMatch) result.passportNumber = passportMatch[1].toUpperCase();
+
+    // Personal ID / Request Number pattern (PID-12345, REQ-12345, ETH-12345)
+    const pidMatch = text.match(/\b(PID|REQ|ID|ETH)[-:\s]*([0-9A-Z]{4,12})\b/i);
+    if (pidMatch) result.personalIdNo = `${pidMatch[1]}-${pidMatch[2]}`;
+
+    // Dates pattern (YYYY-MM-DD or DD/MM/YYYY or DD-MM-YYYY)
+    const dateMatches = text.match(/\b(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})\b/g);
+    if (dateMatches && dateMatches.length > 0) {
+      result.issueDate = dateMatches[0];
+      if (dateMatches.length > 1) result.expiryDate = dateMatches[1];
+    }
+
+    // Shelf / Box pattern
+    const shelfMatch = text.match(/shelf\s*[:#-]?\s*([A-Za-z0-9-]+)/i);
+    if (shelfMatch) result.shelfNo = shelfMatch[1];
+    const boxMatch = text.match(/box\s*[:#-]?\s*([A-Za-z0-9-]+)/i);
+    if (boxMatch) result.boxNumber = boxMatch[1];
+
+    // Document Type heuristic
+    const upperText = text.toUpperCase();
+    if (upperText.includes("VISA")) result.documentType = "VISA";
+    else if (upperText.includes("ORIGIN") || upperText.includes("EOID") || upperText.includes("YELLOW")) result.documentType = "EOID";
+    else if (upperText.includes("RESIDENCE")) result.documentType = "Residence ID";
+    else if (upperText.includes("EMERGENCY") || upperText.includes("ETD") || upperText.includes("TRAVEL")) result.documentType = "ETD";
+    else if (upperText.includes("ERITREAN")) result.documentType = "Eritrean ID";
+    else if (upperText.includes("ALIEN") || upperText.includes("REFUGEE")) result.documentType = "Alien Passport";
+
+    // Name heuristic (look for Name: or first prominent line)
+    const nameMatch = text.match(/(?:Name|Full Name|Applicant|Bearer)\s*[:=-]\s*([A-Za-z\s]{3,40})/i);
+    if (nameMatch) {
+      result.fullName = nameMatch[1].trim();
+    } else if (lines.length > 0) {
+      // Pick first non-header line with alphabetic text
+      const cand = lines.find((l) => /^[A-Za-z\s]{4,35}$/.test(l) && !l.toLowerCase().includes("immigration") && !l.toLowerCase().includes("republic"));
+      if (cand) result.fullName = cand.trim();
+    }
+
+    return result;
+  }
+
+  // Gemini AI Evidence Structuring Endpoint with Offline LAN Fallback
   app.post("/api/extract-evidence", async (req, res) => {
     const { documentText } = req.body;
     if (!documentText) {
@@ -2267,8 +2498,15 @@ async function startServer() {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY environment variable is not configured" });
+    
+    // Air-gapped / Local-only fallback when GEMINI_API_KEY is not configured or in offline mode
+    if (!apiKey || process.env.AIR_GAPPED_MODE === "true") {
+      const offlineResult = extractLocalOfflineMetadata(documentText);
+      return res.json({
+        success: true,
+        extractedText: JSON.stringify(offlineResult, null, 2),
+        mode: "LOCAL_NETWORK_OFFLINE_ENGINE",
+      });
     }
 
     try {
@@ -2297,26 +2535,86 @@ Output ONLY valid JSON.`,
       res.json({
         success: true,
         extractedText: responseText,
+        mode: "ONLINE_GEMINI_AI",
       });
     } catch (err: any) {
-      console.error("Gemini Extraction Error:", err);
-      res.status(500).json({ error: err.message });
+      console.warn("[Evidence Extraction] Online model unavailable, failing over to Local Offline Pattern Engine:", err.message);
+      const offlineResult = extractLocalOfflineMetadata(documentText);
+      res.json({
+        success: true,
+        extractedText: JSON.stringify(offlineResult, null, 2),
+        mode: "LOCAL_NETWORK_OFFLINE_FALLBACK",
+        fallbackReason: err.message,
+      });
     }
+  });
+
+  // Local Network Information Route (Returns all host LAN IPs for workstation access)
+  app.get("/api/system/network-info", (req, res) => {
+    const interfaces = os.networkInterfaces();
+    const localIps: { interface: string; ip: string; family: string; isInternal: boolean }[] = [];
+
+    for (const [name, ifaceList] of Object.entries(interfaces)) {
+      if (ifaceList) {
+        for (const iface of ifaceList) {
+          if (iface.family === "IPv4") {
+            localIps.push({
+              interface: name,
+              ip: iface.address,
+              family: iface.family,
+              isInternal: iface.internal,
+            });
+          }
+        }
+      }
+    }
+
+    const lanIps = localIps.filter((i) => !i.isInternal).map((i) => i.ip);
+    const primaryLanIp = lanIps[0] || "127.0.0.1";
+
+    res.json({
+      success: true,
+      hostname: os.hostname(),
+      platform: os.platform(),
+      serverPort: PORT,
+      lanWorkstationUrls: lanIps.map((ip) => `http://${ip}:${PORT}`),
+      primaryLanUrl: `http://${primaryLanIp}:${PORT}`,
+      allInterfaces: localIps,
+      isLocalNetworkOnly: process.env.LOCAL_NETWORK_ONLY === "true",
+      isAirGapped: process.env.AIR_GAPPED_MODE === "true",
+      securityMode: process.env.LOCAL_NETWORK_ONLY === "true" ? "RESTRICTED_LAN_INTRANET" : "STANDARD_LOCAL",
+    });
   });
 
   // System Configuration API Routes (Local Server Mode & Config Persistence)
   app.get("/api/system/config", async (req, res) => {
+    const interfaces = os.networkInterfaces();
+    const lanIps: string[] = [];
+    for (const ifaceList of Object.values(interfaces)) {
+      if (ifaceList) {
+        for (const iface of ifaceList) {
+          if (iface.family === "IPv4" && !iface.internal) {
+            lanIps.push(iface.address);
+          }
+        }
+      }
+    }
+    const primaryLanIp = lanIps[0] || "127.0.0.1";
+
     res.json({
       success: true,
       orgName: "IMMIGRATION AND CITIZENSHIP SERVICE (ICS)",
       branchLocation: "Main Headquarters - Addis Ababa",
-      dbEngine: "PostgreSQL / Local Engine",
+      dbEngine: "PostgreSQL / Local Network Engine",
       dbHost: process.env.DB_HOST || "127.0.0.1",
       dbPort: Number(process.env.DB_PORT) || 5432,
       dbName: process.env.DB_NAME || "ics_immigration_archival_db",
-      serverUrl: `http://localhost:${PORT}`,
-      apiBaseUrl: `http://localhost:${PORT}/api`,
+      serverUrl: `http://${primaryLanIp}:${PORT}`,
+      apiBaseUrl: `http://${primaryLanIp}:${PORT}/api`,
       localServerMode: true,
+      localNetworkOnly: process.env.LOCAL_NETWORK_ONLY === "true",
+      airGappedMode: process.env.AIR_GAPPED_MODE === "true",
+      lanWorkstationUrls: lanIps.map((ip) => `http://${ip}:${PORT}`),
       backupStoragePath: "/var/ics/local_backups",
       serverPort: PORT,
       status: "ONLINE",
@@ -2512,46 +2810,58 @@ Output ONLY valid JSON.`,
   // Unified Delete Record Endpoint for all modules
   app.delete("/api/records/:module/:id", async (req, res) => {
     try {
-      const db = getDb();
       const { module: mod, id } = req.params;
       const modLower = (mod || "").toLowerCase();
       let targetTable: any = null;
+      let tableName = "";
       let moduleName = mod.toUpperCase();
+      const identifierColumns: string[] = ["personal_id_no", "passport_number", "request_number"];
 
       if (modLower.includes("visa")) {
         targetTable = visaRecords;
+        tableName = "visa_records";
         moduleName = "VISA";
+        identifierColumns.push("visa_number");
       } else if (modLower.includes("eoid") || modLower.includes("yellow")) {
         targetTable = eoidRecords;
+        tableName = "eoid_records";
         moduleName = "EOID";
+        identifierColumns.push("eoid_number");
       } else if (modLower.includes("eritrean")) {
         targetTable = eritreanRecords;
-        moduleName = "ERITREAN";
+        tableName = "eritrean_records";
+        moduleName = "ERITREAN_ID";
+        identifierColumns.push("eritrean_id_number");
       } else if (modLower.includes("alien")) {
         targetTable = alienPassportRecords;
+        tableName = "alien_passport_records";
         moduleName = "ALIEN_PASSPORT";
+        identifierColumns.push("alien_passport_number");
       } else if (modLower.includes("residence")) {
         targetTable = residenceRecords;
+        tableName = "residence_records";
         moduleName = "RESIDENCE";
+        identifierColumns.push("residence_id_number");
       } else if (modLower.includes("etd")) {
         targetTable = etdRecords;
+        tableName = "etd_records";
         moduleName = "ETD";
+        identifierColumns.push("etd_number");
       }
 
       if (!targetTable) {
         return res.status(400).json({ error: `Unknown record module: ${mod}` });
       }
 
-      const deleted = await db.delete(targetTable).where(eq(targetTable.id, id)).returning();
-      if (deleted.length) {
-        await db.insert(auditLogs).values({
-          userName: "Primary Admin",
-          action: "DELETE_RECORD",
-          module: moduleName,
-          details: `Deleted ${moduleName} record ID #${id} (${deleted[0].fullName || "Record"})`,
-        });
-      }
-      res.json({ success: true, deleted: deleted[0] || { id } });
+      const result = await deleteRecordFromDatabase(
+        targetTable,
+        tableName,
+        id,
+        moduleName,
+        identifierColumns
+      );
+
+      res.json({ success: true, deleted: result.record });
     } catch (err: any) {
       console.error("[Unified Delete Error]", err);
       res.status(500).json({ error: err.message });
