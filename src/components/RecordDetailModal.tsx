@@ -618,6 +618,12 @@ export default function RecordDetailModal({
             <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-10 text-xs">
               {/* Column 1 */}
               <div className="space-y-3.5">
+                {raw.eoidNumber && (
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-slate-400 font-medium">EOID / Yellow Card No:</span>
+                    <span className="font-extrabold text-amber-700 font-mono tracking-tight">{raw.eoidNumber}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-slate-400 font-medium">Personal ID No:</span>
                   <span className="font-bold text-blue-600 font-mono tracking-tight">{personalIdNo}</span>
@@ -634,6 +640,12 @@ export default function RecordDetailModal({
                   <span className="text-slate-400 font-medium">Citizenship:</span>
                   <span className="font-bold text-slate-800 uppercase">{citizenship}</span>
                 </div>
+                {(raw.nationality || record.nationality) && (
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-slate-400 font-medium">Nationality:</span>
+                    <span className="font-bold text-slate-800 uppercase">{raw.nationality || record.nationality}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400 font-medium">Service Provided:</span>
                   <span className="font-bold text-emerald-700">{serviceProvided}</span>
@@ -643,8 +655,8 @@ export default function RecordDetailModal({
               {/* Column 2 */}
               <div className="space-y-3.5">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="text-slate-400 font-medium">{moduleKey === "visas" ? "Visa Type:" : moduleKey === "etd" ? "ETD Type:" : "Category:"}</span>
-                  <span className="font-bold text-slate-800">{moduleKey === "etd" ? (raw.etdType || record.etdType || "RRS") : visaType}</span>
+                  <span className="text-slate-400 font-medium">{moduleKey === "visas" ? "Visa Type:" : moduleKey === "etd" ? "ETD Type:" : moduleKey === "eoid" ? "EOID Type:" : "Category:"}</span>
+                  <span className="font-bold text-slate-800">{moduleKey === "etd" ? (raw.etdType || record.etdType || "RRS") : moduleKey === "eoid" ? (raw.eoidType || record.eoidType || "Normal EOID") : visaType}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-slate-400 font-medium">Request/Ref No:</span>
@@ -654,12 +666,42 @@ export default function RecordDetailModal({
                   <span className="text-slate-400 font-medium">Date of Record:</span>
                   <span className="font-bold text-slate-800">{dateOfRecord}</span>
                 </div>
+                {(raw.issueDate || record.issueDate) && (
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-slate-400 font-medium">Issue Date:</span>
+                    <span className="font-bold text-slate-800">{raw.issueDate || record.issueDate}</span>
+                  </div>
+                )}
+                {(raw.organization || record.organization) && (
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-slate-400 font-medium">Organization / Sponsor:</span>
+                    <span className="font-bold text-slate-800">{raw.organization || record.organization}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400 font-medium">Passport Number:</span>
                   <span className="font-bold text-slate-800 font-mono tracking-tight">{passportNumber}</span>
                 </div>
               </div>
             </div>
+
+            {/* Additional Remarks & Notes */}
+            {(raw.remarks || raw.notes || record.remarks || record.notes) && (
+              <div className="px-5 pb-5 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                {(raw.remarks || record.remarks) && (
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">Remarks:</span>
+                    <p className="text-slate-700 font-medium">{raw.remarks || record.remarks}</p>
+                  </div>
+                )}
+                {(raw.notes || record.notes) && (
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">Archival Notes:</span>
+                    <p className="text-slate-700 font-medium">{raw.notes || record.notes}</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* GUARDIAN & DEPENDENT RELATIONSHIP SECTION (FOR UNDERAGE EOID) */}

@@ -1351,18 +1351,28 @@ export default function App() {
   const [showAddEoidModal, setShowAddEoidModal] = useState(false);
   const [newEoid, setNewEoid] = useState({
     shelfNo: "",
-    boxNumber: "EOID-B1-02",
+    boxNumber: "",
+    eoidNumber: "",
     personalIdNo: "",
     fullName: "",
     sex: "M",
-    citizenship: "",
+    nationality: "",
+    citizenship: "UNITED STATES",
     passportNumber: "",
+    organization: "",
     requestNumber: "",
+    issueDate: "",
     dateOfRecord: "",
-    eoidType: "Normal EOID",
     dob: "",
-    serviceProvided: "",
+    serviceProvided: "EOID Issuance",
     status: "Active",
+    eoidType: "Normal EOID",
+    guardianId: "",
+    guardianFullName: "",
+    guardianPassportNumber: "",
+    guardianRelationship: "Father",
+    remarks: "",
+    notes: "",
     createdBy: user?.fullName || "Primary Admin",
   });
 
@@ -2424,14 +2434,29 @@ export default function App() {
     e.preventDefault();
     try {
       const payload = {
-        eoidNumber: newEoid.personalIdNo || ("PID-EOID-" + Math.floor(100000 + Math.random() * 900000)),
-        passportNumber: newEoid.passportNumber || ("EP" + Math.floor(100000 + Math.random() * 900000)),
-        fullName: newEoid.fullName || "Applicant Name",
-        nationality: newEoid.citizenship || "UNITED STATES",
-        organization: newEoid.serviceProvided || "EOID Issuance",
-        eoidType: newEoid.eoidType || "Normal",
-        issueDate: newEoid.dateOfRecord || new Date().toISOString().split("T")[0],
-        status: "Active",
+        shelfNo: newEoid.shelfNo || "Shelf A3",
+        boxNumber: newEoid.boxNumber || "EOID-B1-02",
+        eoidNumber: (newEoid.eoidNumber || newEoid.personalIdNo || ("PID-EOID-" + Math.floor(100000 + Math.random() * 900000))).trim(),
+        personalIdNo: (newEoid.personalIdNo || newEoid.eoidNumber || ("PID-EOID-" + Math.floor(100000 + Math.random() * 900000))).trim(),
+        passportNumber: (newEoid.passportNumber || ("EP" + Math.floor(100000 + Math.random() * 900000))).trim(),
+        fullName: (newEoid.fullName || "Applicant Name").trim(),
+        nationality: (newEoid.nationality || newEoid.citizenship || "UNITED STATES").trim(),
+        citizenship: (newEoid.citizenship || newEoid.nationality || "UNITED STATES").trim(),
+        organization: newEoid.organization || newEoid.serviceProvided || "EOID Issuance",
+        eoidType: newEoid.eoidType || "Normal EOID",
+        issueDate: newEoid.issueDate || newEoid.dateOfRecord || new Date().toISOString().split("T")[0],
+        date: newEoid.dateOfRecord || newEoid.issueDate || new Date().toISOString().split("T")[0],
+        dob: newEoid.dob || "",
+        sex: newEoid.sex || "M",
+        requestNumber: newEoid.requestNumber || ("REQ-" + Math.floor(10000 + Math.random() * 90000)),
+        serviceProvided: newEoid.serviceProvided || "EOID Issuance",
+        status: newEoid.status || "Active",
+        remarks: newEoid.remarks || "",
+        notes: newEoid.notes || "",
+        guardianId: newEoid.guardianId || null,
+        guardianFullName: newEoid.guardianFullName || "",
+        guardianPassportNumber: newEoid.guardianPassportNumber || "",
+        guardianRelationship: newEoid.guardianRelationship || "",
         createdBy: user?.fullName || "Primary Admin",
       };
       const res = await fetch("/api/eoid", {
@@ -2466,18 +2491,28 @@ export default function App() {
         ]);
         setNewEoid({
           shelfNo: "",
-          boxNumber: "EOID-B1-02",
+          boxNumber: "",
+          eoidNumber: "",
           personalIdNo: "",
           fullName: "",
           sex: "M",
-          citizenship: "",
+          nationality: "",
+          citizenship: "UNITED STATES",
           passportNumber: "",
+          organization: "",
           requestNumber: "",
+          issueDate: "",
           dateOfRecord: "",
-          eoidType: "Normal EOID",
           dob: "",
-          serviceProvided: "",
+          serviceProvided: "EOID Issuance",
           status: "Active",
+          eoidType: "Normal EOID",
+          guardianId: "",
+          guardianFullName: "",
+          guardianPassportNumber: "",
+          guardianRelationship: "Father",
+          remarks: "",
+          notes: "",
           createdBy: user?.fullName || "Primary Admin",
         });
         loadAllData();
@@ -6790,7 +6825,7 @@ export default function App() {
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Shelf-A1"
+                      placeholder="e.g. Shelf A3"
                       value={newEoid.shelfNo}
                       onChange={(e) => setNewEoid({ ...newEoid, shelfNo: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-medium focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
@@ -6798,7 +6833,7 @@ export default function App() {
                   </div>
 
                   {/* BOX Number */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  <div className="space-y-1">
                     <div className="flex items-center justify-between">
                       <label className="block text-[11px] font-black text-slate-600 uppercase">
                         BOX Number <span className="text-red-500">*</span>
@@ -6810,17 +6845,34 @@ export default function App() {
                     <input
                       required
                       type="text"
+                      placeholder="e.g. EOID-B1-02"
                       value={newEoid.boxNumber}
                       onChange={(e) => setNewEoid({ ...newEoid, boxNumber: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-black focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
                     />
-                    <p className="text-[10px] text-slate-400 font-medium mt-1">
-                      Allocating sequential slots: EOID-B1-01 to EOID-B1-50, then EOID-B2-01 to EOID-B2-50 etc.
-                    </p>
                   </div>
 
-                  {/* EOID Category / Type - AT THE TOP */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2 bg-amber-50/70 p-3 rounded-2xl border border-amber-200/80 mb-1">
+                  {/* Record Status */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Status <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      required
+                      value={newEoid.status || "Active"}
+                      onChange={(e) => setNewEoid({ ...newEoid, status: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition cursor-pointer"
+                    >
+                      <option value="Active">Active</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Expired">Expired</option>
+                      <option value="Revoked">Revoked</option>
+                      <option value="Suspended">Suspended</option>
+                    </select>
+                  </div>
+
+                  {/* EOID Category / Type - Full Width Alert Box */}
+                  <div className="space-y-1 col-span-1 sm:col-span-2 lg:col-span-3 bg-amber-50/70 p-3 rounded-2xl border border-amber-200/80 mb-1">
                     <label className="block text-[11px] font-black text-amber-900 uppercase tracking-wide flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-amber-600" />
                       EOID Registration Type (Category) <span className="text-red-500">*</span>
@@ -6859,6 +6911,20 @@ export default function App() {
                     </select>
                   </div>
 
+                  {/* EOID Number */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      EOID / Yellow Card Number
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. EOID-100234"
+                      value={newEoid.eoidNumber}
+                      onChange={(e) => setNewEoid({ ...newEoid, eoidNumber: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-bold focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
                   {/* Personal ID No. */}
                   <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
@@ -6875,14 +6941,14 @@ export default function App() {
                   </div>
 
                   {/* Full name */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
                       Full name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Hasan Abdu"
+                      placeholder="e.g. Abebe Bekele"
                       value={newEoid.fullName}
                       onChange={(e) => setNewEoid({ ...newEoid, fullName: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
@@ -6925,6 +6991,20 @@ export default function App() {
                     </select>
                   </div>
 
+                  {/* Nationality */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Nationality
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. ETHIOPIAN"
+                      value={newEoid.nationality}
+                      onChange={(e) => setNewEoid({ ...newEoid, nationality: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
                   {/* Passport Number */}
                   <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
@@ -6940,13 +7020,26 @@ export default function App() {
                     />
                   </div>
 
+                  {/* Organization / Sponsor */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Organization / Sponsor
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Diaspora Association / NGO"
+                      value={newEoid.organization}
+                      onChange={(e) => setNewEoid({ ...newEoid, organization: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
                   {/* Request / Reference Number */}
                   <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Request / Reference Number <span className="text-red-500">*</span>
+                      Request / Reference Number
                     </label>
                     <input
-                      required
                       type="text"
                       placeholder="e.g. REQ-00122"
                       value={newEoid.requestNumber}
@@ -6955,13 +7048,25 @@ export default function App() {
                     />
                   </div>
 
+                  {/* Issue Date */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Issue Date
+                    </label>
+                    <input
+                      type="date"
+                      value={newEoid.issueDate}
+                      onChange={(e) => setNewEoid({ ...newEoid, issueDate: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-semibold focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
                   {/* Date of Record */}
                   <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Date of Record <span className="text-red-500">*</span>
+                      Date of Record
                     </label>
                     <input
-                      required
                       type="date"
                       value={newEoid.dateOfRecord}
                       onChange={(e) => setNewEoid({ ...newEoid, dateOfRecord: e.target.value })}
@@ -6972,10 +7077,9 @@ export default function App() {
                   {/* Date of Birth (DOB) */}
                   <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Date of Birth (DOB) <span className="text-red-500">*</span>
+                      Date of Birth (DOB)
                     </label>
                     <input
-                      required
                       type="date"
                       value={newEoid.dob}
                       onChange={(e) => setNewEoid({ ...newEoid, dob: e.target.value })}
@@ -6984,17 +7088,101 @@ export default function App() {
                   </div>
 
                   {/* Service Provided */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  <div className="space-y-1 col-span-1 sm:col-span-2 lg:col-span-3">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Service Provided <span className="text-red-500">*</span>
+                      Service Provided
                     </label>
                     <input
-                      required
                       type="text"
                       placeholder="EOID Issuance"
                       value={newEoid.serviceProvided}
                       onChange={(e) => setNewEoid({ ...newEoid, serviceProvided: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* GUARDIAN & DEPENDENT SECTION (IF UNDERAGE OR MINOR OR FILLED) */}
+                  {(newEoid.eoidType === "Underage EOID" || newEoid.eoidType === "Minor Child" || newEoid.guardianFullName) && (
+                    <div className="col-span-1 sm:col-span-2 lg:col-span-3 bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80 space-y-3">
+                      <div className="flex items-center justify-between border-b border-amber-200/60 pb-2">
+                        <span className="text-xs font-black text-amber-900 uppercase tracking-wide">
+                          Guardian / Parent Details (Minor Dependent)
+                        </span>
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
+                          Underage EOID
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div className="space-y-1">
+                          <label className="block text-[10px] font-black text-amber-900 uppercase">
+                            Guardian Full Name
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Aster Kebede"
+                            value={newEoid.guardianFullName}
+                            onChange={(e) => setNewEoid({ ...newEoid, guardianFullName: e.target.value })}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-bold uppercase focus:border-amber-600 outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[10px] font-black text-amber-900 uppercase">
+                            Guardian Passport / ID
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. EP9928172"
+                            value={newEoid.guardianPassportNumber}
+                            onChange={(e) => setNewEoid({ ...newEoid, guardianPassportNumber: e.target.value })}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-mono font-bold uppercase focus:border-amber-600 outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[10px] font-black text-amber-900 uppercase">
+                            Guardian Relationship
+                          </label>
+                          <select
+                            value={newEoid.guardianRelationship}
+                            onChange={(e) => setNewEoid({ ...newEoid, guardianRelationship: e.target.value })}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-bold focus:border-amber-600 outline-none cursor-pointer"
+                          >
+                            <option value="Father">Father</option>
+                            <option value="Mother">Mother</option>
+                            <option value="Legal Guardian">Legal Guardian</option>
+                            <option value="Aunt">Aunt</option>
+                            <option value="Uncle">Uncle</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Remarks */}
+                  <div className="space-y-1 col-span-1 sm:col-span-2 lg:col-span-3">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Remarks / Observations
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Administrative notes or remarks..."
+                      value={newEoid.remarks}
+                      onChange={(e) => setNewEoid({ ...newEoid, remarks: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-medium focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Notes */}
+                  <div className="space-y-1 col-span-1 sm:col-span-2 lg:col-span-3">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Archival Notes
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Physical archive ledger reference or archival notes..."
+                      value={newEoid.notes}
+                      onChange={(e) => setNewEoid({ ...newEoid, notes: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-medium focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
                     />
                   </div>
                 </div>

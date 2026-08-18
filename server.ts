@@ -169,6 +169,7 @@ function cleanEoidUpdate(body: any) {
   if (body.status !== undefined) update.status = body.status;
   if (body.remarks !== undefined || body.notes !== undefined) update.remarks = body.remarks || body.notes;
   if (body.eoidType !== undefined) update.eoidType = body.eoidType;
+  if (body.guardianId !== undefined) update.guardianId = body.guardianId;
   if (body.guardianFullName !== undefined) update.guardianFullName = body.guardianFullName;
   if (body.guardianPassportNumber !== undefined) update.guardianPassportNumber = body.guardianPassportNumber;
   if (body.guardianRelationship !== undefined) update.guardianRelationship = body.guardianRelationship;
