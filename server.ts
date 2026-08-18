@@ -7,7 +7,7 @@ import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
 import { fileURLToPath } from "url";
 import { createServer as createViteServer } from "vite";
-import { getDb, getPool, runTransaction, withRetry, reconnectDatabase, isPoolConnected, syncDatabaseSchema, initDbConnection } from "./src/db/index";
+import { getDb, getPool, runTransaction, withRetry, reconnectDatabase, isPoolConnected, syncDatabaseSchema, initDbConnection, buildPgPoolConfig } from "./src/db/index";
 import {
   users,
   visaRecords,
@@ -3055,7 +3055,8 @@ Output ONLY valid JSON.`,
           isConnected: false,
           isMock: true,
           connectionString: maskedUrl || "None (Using Mock DB)",
-          message: "Not connected to a live PostgreSQL database. Using local in-memory store.",
+          rawConnectionString: currentUrl || "",
+          message: "Not connected to a live PostgreSQL database. Using local resilient store.",
         });
       }
 
@@ -3075,6 +3076,7 @@ Output ONLY valid JSON.`,
           isConnected: false,
           isMock: true,
           connectionString: maskedUrl,
+          rawConnectionString: currentUrl || "",
           message: `Database ping failed: ${err.message}`,
         });
       }
@@ -3083,6 +3085,7 @@ Output ONLY valid JSON.`,
         isConnected: isLive,
         isMock: !isLive,
         connectionString: maskedUrl,
+        rawConnectionString: currentUrl || "",
         databaseName: dbName,
         pgVersion: version,
         message: "Successfully connected to Desktop PostgreSQL database!",
@@ -3101,11 +3104,8 @@ Output ONLY valid JSON.`,
       }
 
       const { default: pg } = await import("pg");
-      const testPool = new pg.Pool({
-        connectionString: connectionString.trim(),
-        ssl: connectionString.includes("sslmode=require") ? { rejectUnauthorized: false } : false,
-        connectionTimeoutMillis: 5000,
-      });
+      const poolConfig = buildPgPoolConfig(connectionString.trim());
+      const testPool = new pg.Pool(poolConfig);
 
       const client = await testPool.connect();
       const result = await client.query("SELECT version(), current_database()");
@@ -3116,13 +3116,13 @@ Output ONLY valid JSON.`,
         success: true,
         message: "Connection test successful!",
         version: result.rows[0]?.version,
-        database: result.rows[0]?.current_database,
+        database: result.rows[0]?.current_database || poolConfig.database,
       });
     } catch (err: any) {
       res.status(400).json({
         success: false,
         error: `Connection failed: ${err.message}`,
-        details: "Ensure your desktop PostgreSQL permits incoming TCP connections (check postgresql.conf listen_addresses = '*' and pg_hba.conf host entry).",
+        details: "Ensure your desktop PostgreSQL server is running and permits incoming TCP connections (check postgresql.conf listen_addresses = '*' and pg_hba.conf host entry).",
       });
     }
   });

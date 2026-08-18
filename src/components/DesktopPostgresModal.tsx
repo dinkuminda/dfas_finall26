@@ -26,7 +26,7 @@ export const DesktopPostgresModal: React.FC<DesktopPostgresModalProps> = ({
   onConnected,
 }) => {
   const [connectionString, setConnectionString] = useState(
-    "postgresql://postgres:postgres@localhost:5432/ics_db"
+    "postgresql://postgres:User@123@localhost:5432/dfas_db"
   );
   const [dbStatus, setDbStatus] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -40,6 +40,9 @@ export const DesktopPostgresModal: React.FC<DesktopPostgresModalProps> = ({
       const res = await fetch("/api/db/status");
       const data = await res.json();
       setDbStatus(data);
+      if (data.rawConnectionString) {
+        setConnectionString(data.rawConnectionString);
+      }
     } catch (err) {
       console.error("Failed to fetch DB status:", err);
     }

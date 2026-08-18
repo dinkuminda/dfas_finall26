@@ -16,25 +16,36 @@ export interface VisaRecord {
 
 export interface EoidRecord {
   id: string;
-  eoidNumber: string;
-  passportNumber: string;
+  eoidNumber?: string;
+  passportNumber?: string;
   fullName: string;
-  nationality: string;
+  nationality?: string;
+  citizenship?: string;
   organization?: string;
-  eoidType?: string;
+  issueDate?: string;
+  status: string;
+  remarks?: string;
+  eoidType: string;
+  guardianId?: string;
+  guardianFullName?: string;
+  guardianPassportNumber?: string;
+  guardianRelationship?: string;
+  dob?: string;
+  sex?: string;
   shelfNo?: string;
   boxNumber?: string;
   personalIdNo?: string;
-  sex?: string;
-  citizenship?: string;
   requestNumber?: string;
   serviceProvided?: string;
+  date?: string;
   dateOfRecord?: string;
-  issueDate: string;
-  status: string;
-  remarks?: string;
+  notes?: string;
   createdBy?: string;
-  createdAt: string;
+  createdAt?: string;
+  updatedAt?: string;
+  attachments?: any[];
+  hasScan?: boolean;
+  scanCount?: number;
 }
 
 export interface ResidenceRecord {

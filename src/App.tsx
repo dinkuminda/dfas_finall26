@@ -2992,14 +2992,27 @@ export default function App() {
       attachments: finalAtts,
       fullName: actualRec.fullName || "",
       personalIdNo: actualRec.personalIdNo || actualRec.passportNumber || actualRec.visaNumber || actualRec.eoidNumber || actualRec.alienPassportNumber || actualRec.etdNumber || "",
+      eoidNumber: actualRec.eoidNumber || "",
       sex: actualRec.sex || "M",
-      citizenship: actualRec.citizenship || actualRec.nationality || "ETHIOPIA",
+      citizenship: actualRec.citizenship || actualRec.nationality || "UNITED STATES",
+      nationality: actualRec.nationality || actualRec.citizenship || "UNITED STATES",
+      passportNumber: actualRec.passportNumber || "",
+      organization: actualRec.organization || "",
+      issueDate: actualRec.issueDate || actualRec.date || "",
+      date: actualRec.date || actualRec.dateOfRecord || actualRec.issueDate || "2026-07-06",
+      dob: actualRec.dob || "",
+      eoidType: actualRec.eoidType || "Normal EOID",
+      guardianId: actualRec.guardianId || null,
+      guardianFullName: actualRec.guardianFullName || "",
+      guardianPassportNumber: actualRec.guardianPassportNumber || "",
+      guardianRelationship: actualRec.guardianRelationship || "Father",
+      status: actualRec.status || "Active",
+      remarks: actualRec.remarks || "",
+      notes: actualRec.notes || "",
       requestNumber: actualRec.requestNumber || "REQ-00122",
       shelfNo: actualRec.shelfNo || "Shelf A1",
       boxNumber: actualRec.boxNumber || "BX-01",
       serviceProvided: actualRec.serviceProvided || "GENERAL ISSUANCE",
-      eoidType: actualRec.eoidType || "Normal",
-      date: actualRec.date || actualRec.dateOfRecord || actualRec.issueDate || "2026-07-06",
     });
     setEditingModule(moduleName);
   };
@@ -3953,12 +3966,28 @@ export default function App() {
                         shelfNo: e.shelfNo || "Shelf A3",
                         boxNumber: e.boxNumber || "EOID-B1-02",
                         personalIdNo: e.personalIdNo || e.eoidNumber || e.passportNumber,
+                        eoidNumber: e.eoidNumber || e.personalIdNo,
+                        passportNumber: e.passportNumber,
                         fullName: e.fullName,
                         sex: e.sex || "M",
                         citizenship: e.citizenship || e.nationality || "UNITED STATES",
+                        nationality: e.nationality || e.citizenship || "UNITED STATES",
+                        organization: e.organization,
+                        issueDate: e.issueDate,
+                        dob: e.dob,
+                        eoidType: e.eoidType || "Normal EOID",
+                        guardianId: e.guardianId,
+                        guardianFullName: e.guardianFullName,
+                        guardianPassportNumber: e.guardianPassportNumber,
+                        guardianRelationship: e.guardianRelationship,
                         requestNumber: e.requestNumber || "REQ-00122",
-                        date: e.dateOfRecord || e.issueDate || e.createdAt,
+                        date: e.date || e.dateOfRecord || e.issueDate || e.createdAt,
+                        dateOfRecord: e.dateOfRecord || e.date || e.issueDate,
                         serviceProvided: e.serviceProvided || e.organization || "EOID ISSUANCE",
+                        status: e.status || "Active",
+                        remarks: e.remarks,
+                        notes: e.notes,
+                        createdBy: e.createdBy,
                         attachmentStatus,
                         scanCount,
                         rawRecord: e,
@@ -9305,6 +9334,168 @@ export default function App() {
                         <option value="IOM">IOM (International Organization for Migration: Form, List, Passport)</option>
                       </select>
                     </div>
+                  )}
+
+                  {(editingModule === "eoid" || editingModule === "yellow_card") && (
+                    <>
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          EOID / Yellow Card Number
+                        </label>
+                        <input
+                          type="text"
+                          value={editingRecord.eoidNumber || ""}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, eoidNumber: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-bold focus:bg-white focus:border-blue-600 outline-none transition"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          Passport Number
+                        </label>
+                        <input
+                          type="text"
+                          value={editingRecord.passportNumber || ""}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, passportNumber: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-bold uppercase focus:bg-white focus:border-blue-600 outline-none transition"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          EOID Category Type
+                        </label>
+                        <select
+                          value={editingRecord.eoidType || "Normal EOID"}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, eoidType: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-blue-600 outline-none transition cursor-pointer"
+                        >
+                          <option value="Normal EOID">Normal EOID (Adult)</option>
+                          <option value="Underage EOID">Underage EOID (Dependent Minor)</option>
+                          <option value="Minor Child">Minor Child</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          Organization / Sponsor
+                        </label>
+                        <input
+                          type="text"
+                          value={editingRecord.organization || ""}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, organization: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-blue-600 outline-none transition"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          Date of Birth (DOB)
+                        </label>
+                        <input
+                          type="date"
+                          value={editingRecord.dob || ""}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, dob: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono focus:bg-white focus:border-blue-600 outline-none transition"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          Status
+                        </label>
+                        <select
+                          value={editingRecord.status || "Active"}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, status: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-blue-600 outline-none transition cursor-pointer"
+                        >
+                          <option value="Active">Active</option>
+                          <option value="Under Review">Under Review</option>
+                          <option value="Expired">Expired</option>
+                          <option value="Revoked">Revoked</option>
+                          <option value="Suspended">Suspended</option>
+                        </select>
+                      </div>
+
+                      {(editingRecord.eoidType === "Underage EOID" || editingRecord.eoidType === "Minor Child" || editingRecord.guardianFullName) && (
+                        <div className="col-span-1 sm:col-span-2 lg:col-span-3 bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80 space-y-3">
+                          <div className="flex items-center justify-between border-b border-amber-200/60 pb-2">
+                            <span className="text-xs font-black text-amber-900 uppercase tracking-wide">
+                              Guardian / Parent Details (Minor Dependent)
+                            </span>
+                            <span className="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
+                              Underage EOID
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div className="space-y-1">
+                              <label className="block text-[10px] font-black text-amber-900 uppercase">
+                                Guardian Full Name
+                              </label>
+                              <input
+                                type="text"
+                                value={editingRecord.guardianFullName || ""}
+                                onChange={(e) => setEditingRecord({ ...editingRecord, guardianFullName: e.target.value })}
+                                className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-bold uppercase focus:border-amber-600 outline-none"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-[10px] font-black text-amber-900 uppercase">
+                                Guardian Passport / ID
+                              </label>
+                              <input
+                                type="text"
+                                value={editingRecord.guardianPassportNumber || ""}
+                                onChange={(e) => setEditingRecord({ ...editingRecord, guardianPassportNumber: e.target.value })}
+                                className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-mono font-bold uppercase focus:border-amber-600 outline-none"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-[10px] font-black text-amber-900 uppercase">
+                                Guardian Relationship
+                              </label>
+                              <select
+                                value={editingRecord.guardianRelationship || "Father"}
+                                onChange={(e) => setEditingRecord({ ...editingRecord, guardianRelationship: e.target.value })}
+                                className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-bold focus:border-amber-600 outline-none cursor-pointer"
+                              >
+                                <option value="Father">Father</option>
+                                <option value="Mother">Mother</option>
+                                <option value="Legal Guardian">Legal Guardian</option>
+                                <option value="Aunt">Aunt</option>
+                                <option value="Uncle">Uncle</option>
+                                <option value="Other">Other</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="space-y-1 col-span-1 sm:col-span-2 lg:col-span-3">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          Remarks / Observations
+                        </label>
+                        <input
+                          type="text"
+                          value={editingRecord.remarks || ""}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, remarks: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-medium focus:bg-white focus:border-blue-600 outline-none transition"
+                        />
+                      </div>
+
+                      <div className="space-y-1 col-span-1 sm:col-span-2 lg:col-span-3">
+                        <label className="block text-[11px] font-black text-slate-600 uppercase">
+                          Archival Notes
+                        </label>
+                        <input
+                          type="text"
+                          value={editingRecord.notes || ""}
+                          onChange={(e) => setEditingRecord({ ...editingRecord, notes: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-medium focus:bg-white focus:border-blue-600 outline-none transition"
+                        />
+                      </div>
+                    </>
                   )}
                 </div>
               </div>

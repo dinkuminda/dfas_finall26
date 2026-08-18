@@ -766,7 +766,87 @@ export function isPoolConnected(): boolean {
   return poolInstance !== null;
 }
 
-export async function reconnectDatabase(connectionString: string): Promise<{ success: boolean; message: string; version?: string }> {
+/**
+ * Robust PostgreSQL Connection Parser & Pool Config Builder
+ * Handles unencoded passwords with special chars like '@', '#' in DATABASE_URL,
+ * respects individual PG* and DB_* environment variables,
+ * and smartly disables SSL for localhost/desktop PostgreSQL.
+ */
+export function buildPgPoolConfig(rawConnectionString?: string): pg.PoolConfig {
+  const envUrl = rawConnectionString || process.env.DATABASE_URL || "";
+  let host = process.env.PGHOST || process.env.DB_HOST;
+  let port = parseInt(process.env.PGPORT || process.env.DB_PORT || "5432", 10);
+  let database = process.env.PGDATABASE || process.env.DB_NAME;
+  let user = process.env.PGUSER || process.env.DB_USER;
+  let password = process.env.PGPASSWORD || process.env.DB_PASSWORD;
+  let isSslRequired = false;
+
+  if (envUrl && envUrl.trim().length > 0) {
+    const trimmed = envUrl.trim();
+    if (trimmed.includes("sslmode=require") || trimmed.includes("ssl=true")) {
+      isSslRequired = true;
+    }
+
+    // Try parsing with regex to handle passwords containing '@' like 'User@123'
+    const urlRegex = /^(?:postgres|postgresql):\/\/([^:]+):(.*)@([^:/@]+)(?::([0-9]+))?\/([^?]+)(?:\?(.*))?$/;
+    const match = trimmed.match(urlRegex);
+
+    if (match) {
+      user = decodeURIComponent(match[1]);
+      password = match[2]; // keep password intact even if it contained '@'
+      host = match[3];
+      port = match[4] ? parseInt(match[4], 10) : 5432;
+      database = match[5];
+    } else {
+      try {
+        const parsed = new URL(trimmed);
+        user = decodeURIComponent(parsed.username || user || "postgres");
+        password = decodeURIComponent(parsed.password || password || "");
+        host = parsed.hostname || host || "localhost";
+        port = parsed.port ? parseInt(parsed.port, 10) : port || 5432;
+        database = parsed.pathname ? parsed.pathname.replace(/^\//, "") : database || "dfas_db";
+      } catch {
+        // keep fallback
+      }
+    }
+  }
+
+  host = host || "localhost";
+  port = isNaN(port) ? 5432 : port;
+  database = database || "dfas_db";
+  user = user || "postgres";
+  password = password !== undefined ? password : "postgres";
+
+  // Determine SSL configuration
+  // Never enable SSL for local connections unless explicitly forced with sslmode=require
+  const isLocalHost =
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "0.0.0.0" ||
+    host === "host.docker.internal";
+
+  let sslConfig: any = false;
+  if (isSslRequired) {
+    sslConfig = { rejectUnauthorized: false };
+  } else if (!isLocalHost && (process.env.DB_SSL === "true" || process.env.NODE_ENV === "production")) {
+    sslConfig = { rejectUnauthorized: false };
+  }
+
+  return {
+    host,
+    port,
+    database,
+    user,
+    password,
+    ssl: sslConfig,
+    max: 20,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 6000,
+  };
+}
+
+export async function reconnectDatabase(connectionString: string): Promise<{ success: boolean; message: string; version?: string; database?: string }> {
   try {
     if (poolInstance) {
       try {
@@ -781,17 +861,12 @@ export async function reconnectDatabase(connectionString: string): Promise<{ suc
     const cleanUrl = connectionString.trim();
     process.env.DATABASE_URL = cleanUrl;
 
-    const newPool = new Pool({
-      connectionString: cleanUrl,
-      ssl: cleanUrl.includes("sslmode=require") || process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
-      max: 20,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 5000,
-    });
+    const poolConfig = buildPgPoolConfig(cleanUrl);
+    const newPool = new Pool(poolConfig);
 
     // Test connection
     const client = await newPool.connect();
-    const res = await client.query("SELECT version()");
+    const res = await client.query("SELECT version(), current_database()");
     client.release();
 
     poolInstance = newPool;
@@ -801,21 +876,22 @@ export async function reconnectDatabase(connectionString: string): Promise<{ suc
 
     dbInstance = drizzle(poolInstance, { schema });
 
-    // Sync schema in background
-    syncDatabaseSchema(poolInstance).catch((err) => {
+    // Sync schema immediately
+    await syncDatabaseSchema(poolInstance).catch((err) => {
       console.warn("[AI Studio] Schema sync error:", err.message);
     });
 
     return {
       success: true,
-      message: "Successfully connected to Desktop PostgreSQL Database",
+      message: `Successfully connected to PostgreSQL Database '${res.rows[0]?.current_database || poolConfig.database}'`,
       version: res.rows[0]?.version || "PostgreSQL",
+      database: res.rows[0]?.current_database || poolConfig.database,
     };
   } catch (err: any) {
     console.error("[reconnectDatabase Error]", err.message);
     poolInstance = null;
     dbInstance = createMockDbProxy();
-    throw new Error(`Failed to connect to Desktop PostgreSQL: ${err.message}`);
+    throw new Error(`Failed to connect to PostgreSQL: ${err.message}`);
   }
 }
 
@@ -832,22 +908,20 @@ export async function initDbConnection() {
   if (isInitialized) return;
   isInitialized = true;
 
-  const connectionString = process.env.DATABASE_URL?.trim();
-  if (connectionString) {
+  const hasEnvConfig =
+    Boolean(process.env.DATABASE_URL?.trim()) ||
+    Boolean(process.env.PGHOST) ||
+    Boolean(process.env.DB_HOST) ||
+    Boolean(process.env.PGDATABASE) ||
+    Boolean(process.env.DB_NAME);
+
+  if (hasEnvConfig) {
     try {
-      const testPool = new Pool({
-        connectionString,
-        ssl:
-          connectionString.includes("sslmode=require") || process.env.NODE_ENV === "production"
-            ? { rejectUnauthorized: false }
-            : false,
-        max: 20,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 3000,
-      });
+      const poolConfig = buildPgPoolConfig();
+      const testPool = new Pool(poolConfig);
 
       const client = await testPool.connect();
-      const res = await client.query("SELECT version()");
+      const res = await client.query("SELECT version(), current_database()");
       client.release();
 
       poolInstance = testPool;
@@ -856,8 +930,12 @@ export async function initDbConnection() {
       });
 
       dbInstance = drizzle(poolInstance, { schema });
-      console.log("[AI Studio] Connected to PostgreSQL:", res.rows[0]?.version || "PostgreSQL");
+      console.log(
+        `[AI Studio] Connected to PostgreSQL '${res.rows[0]?.current_database}':`,
+        res.rows[0]?.version || "PostgreSQL"
+      );
 
+      // Sync schema in background
       syncDatabaseSchema(poolInstance).catch((err) => {
         console.warn("[AI Studio] Schema sync error:", err.message);
       });
