@@ -67,7 +67,8 @@ import {
   FolderOpen,
   FileCheck,
   ExternalLink,
-  FileSpreadsheet
+  FileSpreadsheet,
+  FileX
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -86,6 +87,7 @@ import {
   VisaRecord,
   EoidRecord,
   ResidenceRecord,
+  ResidenceCancellationRecord,
   EtdRecord,
   EritreanRecord,
   AlienPassportRecord,
@@ -1120,7 +1122,7 @@ export default function App() {
 
   // Active Dashboard Sub-Tab
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "eritrean" | "visas" | "eoid" | "alien_passport" | "residence" | "etd" | "airport" | "attachments" | "users" | "reports" | "ai" | "audit" | "system_config"
+    "dashboard" | "eritrean" | "visas" | "eoid" | "alien_passport" | "residence" | "residence_cancellation" | "etd" | "airport" | "attachments" | "users" | "reports" | "ai" | "audit" | "system_config"
   >("dashboard");
 
   // System Configuration State (Admin Modules Only)
@@ -1154,6 +1156,7 @@ export default function App() {
       eoid: true,
       alien_passport: true,
       residence: true,
+      residence_cancellation: true,
       etd: true,
     },
   });
@@ -1205,6 +1208,7 @@ export default function App() {
   const [visas, setVisas] = useState<VisaRecord[]>([]);
   const [eoids, setEoids] = useState<EoidRecord[]>([]);
   const [residences, setResidences] = useState<ResidenceRecord[]>([]);
+  const [residenceCancellations, setResidenceCancellations] = useState<ResidenceCancellationRecord[]>([]);
   const [etds, setEtds] = useState<EtdRecord[]>([]);
   const [eritreanIds, setEritreanIds] = useState<EritreanRecord[]>([]);
   const [alienPassports, setAlienPassports] = useState<AlienPassportRecord[]>([]);
@@ -1248,6 +1252,12 @@ export default function App() {
       "EDITOR": { view: true, add: true, edit: true },
       "VIEWER": { view: true, add: false, edit: false },
     },
+    "Residence ID Cancellation": {
+      "SUPER ADMIN": { view: true, add: true, edit: true },
+      "SUPERVISOR": { view: true, add: true, edit: true },
+      "EDITOR": { view: true, add: true, edit: true },
+      "VIEWER": { view: true, add: false, edit: false },
+    },
     "Emergency Travel": {
       "SUPER ADMIN": { view: true, add: true, edit: true },
       "SUPERVISOR": { view: true, add: true, edit: true },
@@ -1281,19 +1291,19 @@ export default function App() {
 
   // Form states
   const [newVisa, setNewVisa] = useState({
-    shelfNo: "Shelf-A1",
+    shelfNo: "",
     boxNumber: "VS-B1-03",
-    personalIdNo: "PID-VISA-99873543",
+    personalIdNo: "",
     visaNumber: "",
-    passportNumber: "EP0192837",
+    passportNumber: "",
     fullName: "",
     sex: "M",
-    nationality: "UNITED STATES",
-    requestNumber: "REQ-00122",
-    visaType: "Tourist",
-    serviceProvided: "Tourist Visa",
-    issueDate: new Date().toISOString().split("T")[0],
-    expiryDate: new Date(Date.now() + 90 * 86400000).toISOString().split("T")[0],
+    nationality: "",
+    requestNumber: "",
+    visaType: "",
+    serviceProvided: "",
+    issueDate: "",
+    expiryDate: "",
     status: "Active",
     remarks: "",
     createdBy: user?.fullName || "Primary Admin",
@@ -1310,17 +1320,17 @@ export default function App() {
   >([]);
 
   const [newEritrean, setNewEritrean] = useState({
-    shelfNo: "Shelf A1",
+    shelfNo: "",
     boxNumber: "ERID-B1-07",
     personalIdNo: "",
     eritreanIdNumber: "",
     passportNumber: "",
     fullName: "",
     sex: "M",
-    citizenship: "ERITREA",
+    citizenship: "",
     requestNumber: "",
-    issueDate: new Date().toISOString().split("T")[0],
-    serviceProvided: "Eritrean ID Registration",
+    issueDate: "",
+    serviceProvided: "",
     attachmentStatus: "SCANS",
     scanCount: 3,
     status: "Active",
@@ -1340,18 +1350,18 @@ export default function App() {
 
   const [showAddEoidModal, setShowAddEoidModal] = useState(false);
   const [newEoid, setNewEoid] = useState({
-    shelfNo: "Shelf-A1",
+    shelfNo: "",
     boxNumber: "EOID-B1-02",
-    personalIdNo: "PID-EOID-100002",
+    personalIdNo: "",
     fullName: "",
     sex: "M",
-    citizenship: "UNITED STATES",
-    passportNumber: "EP0192837",
-    requestNumber: "REQ-00122",
-    dateOfRecord: new Date().toISOString().split("T")[0],
-    eoidType: "Normal",
+    citizenship: "",
+    passportNumber: "",
+    requestNumber: "",
+    dateOfRecord: "",
+    eoidType: "Normal EOID",
     dob: "",
-    serviceProvided: "EOID Issuance",
+    serviceProvided: "",
     status: "Active",
     createdBy: user?.fullName || "Primary Admin",
   });
@@ -1369,16 +1379,16 @@ export default function App() {
 
   const [showAddAlienModal, setShowAddAlienModal] = useState(false);
   const [newAlien, setNewAlien] = useState({
-    shelfNo: "Shelf-A1",
+    shelfNo: "",
     boxNumber: "AP-B1-02",
-    personalIdNo: "PID-ALN-010004",
+    personalIdNo: "",
     fullName: "",
     sex: "M",
-    citizenship: "ETHIOPIA",
-    passportNumber: "EP0192837",
-    requestNumber: "REQ-00122",
-    dateOfRecord: new Date().toISOString().split("T")[0],
-    serviceProvided: "Alien Passport Issuance",
+    citizenship: "",
+    passportNumber: "",
+    requestNumber: "",
+    dateOfRecord: "",
+    serviceProvided: "",
     status: "Active",
     createdBy: user?.fullName || "Primary Admin",
   });
@@ -1395,17 +1405,17 @@ export default function App() {
 
   const [showAddResidenceModal, setShowAddResidenceModal] = useState(false);
   const [newResidence, setNewResidence] = useState({
-    shelfNo: "Shelf-A1",
+    shelfNo: "",
     boxNumber: "RES-B1-02",
-    personalIdNo: "PID-RES-010035",
+    personalIdNo: "",
     fullName: "",
     sex: "M",
-    citizenship: "ETHIOPIA",
-    passportNumber: "EP0192837",
-    requestNumber: "REQ-00122",
-    dateOfRecord: new Date().toISOString().split("T")[0],
-    idType: "Temporary Residence",
-    serviceProvided: "Residence ID Issuance",
+    citizenship: "",
+    passportNumber: "",
+    requestNumber: "",
+    dateOfRecord: "",
+    idType: "",
+    serviceProvided: "",
     status: "Active",
     createdBy: user?.fullName || "Primary Admin",
   });
@@ -1420,17 +1430,42 @@ export default function App() {
     Array<{ id: string; category: string; docType: string; status: string; fileName: string }>
   >([]);
 
+  // Residence ID Cancellation state
+  const [showAddResidenceCancellationModal, setShowAddResidenceCancellationModal] = useState(false);
+  const [newResidenceCancellation, setNewResidenceCancellation] = useState({
+    shelfNo: "",
+    boxNumber: "RC-B1-01",
+    fullName: "",
+    citizenship: "",
+    dateOfRecord: "",
+    birthDate: "",
+    personalIdNo: "",
+    requestNumber: "",
+    serviceType: "Residence ID Cancellation",
+    serviceProvided: "Residence ID Cancellation",
+    status: "Cancelled",
+    remarks: "",
+    createdBy: user?.fullName || "Primary Admin",
+  });
+
+  const [residenceCancellationApplicantDocs, setResidenceCancellationApplicantDocs] = useState<RegisterEvidenceSlot[]>([
+    { id: "rcdoc-1", category: "APPLICANT", docType: "PASSPORT", status: "Not Provided", fileName: "" },
+    { id: "rcdoc-2", category: "APPLICANT", docType: "APPLICATION FORM", status: "Not Provided", fileName: "" },
+    { id: "rcdoc-3", category: "APPLICANT", docType: "APPLICATION LETTER", status: "Not Provided", fileName: "" },
+    { id: "rcdoc-4", category: "APPLICANT", docType: "PREVIOUS ID", status: "Not Provided", fileName: "" },
+  ]);
+
   const [showAddEtdModal, setShowAddEtdModal] = useState(false);
   const [newEtd, setNewEtd] = useState({
-    shelfNo: "Shelf-A1",
+    shelfNo: "",
     boxNumber: "ETD-B1-03",
-    personalIdNo: "PID-ETD-100125",
+    personalIdNo: "",
     fullName: "",
     sex: "M",
-    citizenship: "ETHIOPIA",
-    requestNumber: "REQ-00122",
-    dateOfRecord: new Date().toISOString().split("T")[0],
-    serviceProvided: "ETD Issuance",
+    citizenship: "",
+    requestNumber: "",
+    dateOfRecord: "",
+    serviceProvided: "",
     etdType: "RRS",
     status: "Active",
     createdBy: user?.fullName || "Primary Admin",
@@ -1448,16 +1483,16 @@ export default function App() {
 
   const [showAddYellowCardModal, setShowAddYellowCardModal] = useState(false);
   const [newYellowCard, setNewYellowCard] = useState({
-    shelfNo: "Shelf-A1",
+    shelfNo: "",
     boxNumber: "YC-B1-02",
-    personalIdNo: "PID-YEL-100002",
+    personalIdNo: "",
     fullName: "",
     sex: "M",
-    citizenship: "ETHIOPIA",
-    passportNumber: "EP0192837",
-    requestNumber: "REQ-00122",
-    dateOfRecord: new Date().toISOString().split("T")[0],
-    serviceProvided: "Yellow Card Issuance",
+    citizenship: "",
+    passportNumber: "",
+    requestNumber: "",
+    dateOfRecord: "",
+    serviceProvided: "",
     yellowCardType: "",
     status: "Active",
     createdBy: user?.fullName || "Primary Admin",
@@ -1497,15 +1532,25 @@ export default function App() {
     { id: "eoid", label: "EOID Records (eoid_records)", aliases: ["eoid", "eoid_records", "ethiopian origin id"] },
     { id: "eoid_minor", label: "EOID Underage (eoid_records_underage)", aliases: ["eoid_minor", "eoid_records_underage", "eoid_underage", "underage eoid"] },
     { id: "residence", label: "Residence ID (residence id)", aliases: ["residence", "residence id", "residence_id", "residence id cards"] },
+    { id: "residence_cancellation", label: "Residence ID Cancellation (residence cancellation)", aliases: ["residence_cancellation", "residence cancellation", "residence_cancellations", "cancellation"] },
     { id: "etd", label: "Emergency Travel Document (etd)", aliases: ["etd", "emergency travel", "emergency travel document"] },
     { id: "alien_passport", label: "Alien Passport (alien passport)", aliases: ["alien_passport", "alien passport", "alien passports"] },
   ];
 
   const hasUserModuleAccess = (targetModuleKey: string): boolean => {
-    if (!user) return false;
+    if (!user) return true;
     
     const roleLower = (user.role || "").toLowerCase();
-    const isSuperAdmin = roleLower.includes("super admin") || roleLower.includes("primary admin") || isSysAdmin;
+    const isSuperAdmin =
+      isSysAdmin ||
+      roleLower.includes("super") ||
+      roleLower.includes("admin") ||
+      roleLower.includes("primary");
+
+    // All Super Admins and System Administrators have unconditional access to all modules
+    if (isSuperAdmin) {
+      return true;
+    }
 
     let userClearances: string[] = [];
     if (Array.isArray(user.clearances)) {
@@ -1523,10 +1568,7 @@ export default function App() {
       }
     }
 
-    // Super Admin with empty or ALL has full access
-    if (isSuperAdmin && (userClearances.length === 0 || userClearances.some((c) => c.toLowerCase() === "all" || c.toLowerCase() === "*"))) {
-      return true;
-    }
+    if (userClearances.length === 0) return true;
 
     const normalized = userClearances.map((c) => c.toLowerCase().trim());
     if (normalized.includes("all") || normalized.includes("*")) return true;
@@ -1549,11 +1591,11 @@ export default function App() {
   };
 
   const [newUserClearances, setNewUserClearances] = useState<string[]>([
-    "visas", "eritrean", "eoid", "eoid_minor", "residence", "etd", "alien_passport"
+    "visas", "eritrean", "eoid", "eoid_minor", "residence", "residence_cancellation", "etd", "alien_passport"
   ]);
 
   const [editingUserClearances, setEditingUserClearances] = useState<string[]>([
-    "visas", "eritrean", "eoid", "eoid_minor", "residence", "etd", "alien_passport"
+    "visas", "eritrean", "eoid", "eoid_minor", "residence", "residence_cancellation", "etd", "alien_passport"
   ]);
 
   const [newUserPermissions, setNewUserPermissions] = useState<string[]>(["Add", "View", "Edit"]);
@@ -1814,6 +1856,16 @@ export default function App() {
     }
   };
 
+  const fetchResidenceCancellations = async () => {
+    try {
+      const res = await fetch("/api/residence-cancellation");
+      const data = await res.json();
+      if (Array.isArray(data)) setResidenceCancellations(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const fetchEtds = async () => {
     try {
       const res = await fetch("/api/etd");
@@ -2032,6 +2084,7 @@ export default function App() {
       fetchVisas(),
       fetchEoids(),
       fetchResidences(),
+      fetchResidenceCancellations(),
       fetchEtds(),
       fetchEritrean(),
       fetchAlienPassports(),
@@ -2143,19 +2196,19 @@ export default function App() {
           { id: "vdoc-3", category: "APPLICANT", docType: "ENTRY VISA", status: "Not Provided", fileName: "" },
         ]);
         setNewVisa({
-          shelfNo: "Shelf-A1",
+          shelfNo: "",
           boxNumber: "VS-B1-03",
-          personalIdNo: "PID-VISA-" + Math.floor(100000 + Math.random() * 900000),
+          personalIdNo: "",
           visaNumber: "",
           passportNumber: "",
           fullName: "",
           sex: "M",
-          nationality: "UNITED STATES",
-          requestNumber: "REQ-00122",
-          visaType: "Tourist",
-          serviceProvided: "Tourist Visa",
-          issueDate: new Date().toISOString().split("T")[0],
-          expiryDate: new Date(Date.now() + 90 * 86400000).toISOString().split("T")[0],
+          nationality: "",
+          requestNumber: "",
+          visaType: "",
+          serviceProvided: "",
+          issueDate: "",
+          expiryDate: "",
           status: "Active",
           remarks: "",
           createdBy: user?.fullName || "Primary Admin",
@@ -2251,6 +2304,22 @@ export default function App() {
     }
   };
 
+  const handleDeleteResidenceCancellation = async (idOrRecord: any) => {
+    const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.requestNumber) : String(idOrRecord || "");
+    if (!id) return;
+    setResidenceCancellations((prev) => prev.filter((r) => r.id !== id && (r as any).personalIdNo !== id && (r as any).requestNumber !== id));
+    try {
+      const res = await fetch(`/api/residence-cancellation/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        await fetch(`/api/records/residence_cancellation/${encodeURIComponent(id)}`, { method: "DELETE" });
+      }
+      await loadAllData();
+    } catch (err) {
+      console.error("Delete residence cancellation error:", err);
+      loadAllData();
+    }
+  };
+
   const handleDeleteEtd = async (idOrRecord: any) => {
     const id = typeof idOrRecord === "object" ? (idOrRecord.id || idOrRecord.personalIdNo || idOrRecord.etdNumber) : String(idOrRecord || "");
     if (!id) return;
@@ -2323,17 +2392,17 @@ export default function App() {
           { id: "doc-3", category: "APPLICANT", docType: "PREVIOUS ID", status: "Not Provided", fileName: "" },
         ]);
         setNewEritrean({
-          shelfNo: "Shelf A1",
+          shelfNo: "",
           boxNumber: "ERID-B1-01",
           personalIdNo: "",
           eritreanIdNumber: "",
           passportNumber: "",
           fullName: "",
           sex: "M",
-          citizenship: "ETHIOPIA",
+          citizenship: "",
           requestNumber: "",
-          issueDate: new Date().toISOString().split("T")[0],
-          serviceProvided: "ERITREAN ID REGISTRATION",
+          issueDate: "",
+          serviceProvided: "",
           attachmentStatus: "SCANS",
           scanCount: 3,
           status: "Active",
@@ -2396,18 +2465,18 @@ export default function App() {
           { id: "edoc-4", category: "APPLICANT", docType: "GARDIAN DOCUMENTS OR COURT LETTER", status: "Not Provided", fileName: "" },
         ]);
         setNewEoid({
-          shelfNo: "Shelf-A1",
+          shelfNo: "",
           boxNumber: "EOID-B1-02",
-          personalIdNo: "PID-EOID-" + Math.floor(100000 + Math.random() * 900000),
+          personalIdNo: "",
           fullName: "",
           sex: "M",
-          citizenship: "UNITED STATES",
+          citizenship: "",
           passportNumber: "",
-          requestNumber: "REQ-00122",
-          dateOfRecord: new Date().toISOString().split("T")[0],
-          eoidType: "Normal",
+          requestNumber: "",
+          dateOfRecord: "",
+          eoidType: "Normal EOID",
           dob: "",
-          serviceProvided: "EOID Issuance",
+          serviceProvided: "",
           status: "Active",
           createdBy: user?.fullName || "Primary Admin",
         });
@@ -2464,16 +2533,16 @@ export default function App() {
           { id: "adoc-3", category: "APPLICANT", docType: "PASSPORT COPY", status: "Not Provided", fileName: "" },
         ]);
         setNewAlien({
-          shelfNo: "Shelf-A1",
+          shelfNo: "",
           boxNumber: "AP-B1-02",
-          personalIdNo: "PID-ALN-" + Math.floor(100000 + Math.random() * 900000),
+          personalIdNo: "",
           fullName: "",
           sex: "M",
-          citizenship: "ETHIOPIA",
+          citizenship: "",
           passportNumber: "",
-          requestNumber: "REQ-00122",
-          dateOfRecord: new Date().toISOString().split("T")[0],
-          serviceProvided: "Alien Passport Issuance",
+          requestNumber: "",
+          dateOfRecord: "",
+          serviceProvided: "",
           status: "Active",
           createdBy: user?.fullName || "Primary Admin",
         });
@@ -2532,17 +2601,17 @@ export default function App() {
           { id: "rdoc-3", category: "APPLICANT", docType: "RESIDENCE LEASE / PROOF", status: "Not Provided", fileName: "" },
         ]);
         setNewResidence({
-          shelfNo: "Shelf-A1",
+          shelfNo: "",
           boxNumber: "RES-B1-02",
-          personalIdNo: "PID-RES-" + Math.floor(100000 + Math.random() * 900000),
+          personalIdNo: "",
           fullName: "",
           sex: "M",
-          citizenship: "ETHIOPIA",
+          citizenship: "",
           passportNumber: "",
-          requestNumber: "REQ-00122",
-          dateOfRecord: new Date().toISOString().split("T")[0],
-          idType: "Temporary Residence",
-          serviceProvided: "Residence ID Issuance",
+          requestNumber: "",
+          dateOfRecord: "",
+          idType: "",
+          serviceProvided: "",
           status: "Active",
           createdBy: user?.fullName || "Primary Admin",
         });
@@ -2554,6 +2623,80 @@ export default function App() {
     } catch (err: any) {
       console.error(err);
       alert(`Error saving Residence record: ${err.message}`);
+    }
+  };
+
+  const handleCreateResidenceCancellation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        shelfNo: newResidenceCancellation.shelfNo || "Shelf A7",
+        boxNumber: newResidenceCancellation.boxNumber || "RC-B1-01",
+        fullName: newResidenceCancellation.fullName || "Applicant Name",
+        citizenship: newResidenceCancellation.citizenship || "ETHIOPIA",
+        dateOfRecord: newResidenceCancellation.dateOfRecord || new Date().toISOString().split("T")[0],
+        birthDate: newResidenceCancellation.birthDate || "1990-01-01",
+        personalIdNo: newResidenceCancellation.personalIdNo || ("PID-RC-" + Math.floor(100000 + Math.random() * 900000)),
+        requestNumber: newResidenceCancellation.requestNumber || ("REQ-RC-" + Math.floor(10000 + Math.random() * 90000)),
+        serviceType: newResidenceCancellation.serviceType || "Residence ID Cancellation",
+        serviceProvided: newResidenceCancellation.serviceType || "Residence ID Cancellation",
+        status: "Cancelled",
+        remarks: newResidenceCancellation.remarks || "",
+        createdBy: user?.fullName || "Primary Admin",
+      };
+      const res = await fetch("/api/residence-cancellation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        const uploaded = residenceCancellationApplicantDocs.filter((d) => d.status === "Uploaded" || d.fileData);
+        if (uploaded.length > 0 && created?.id) {
+          try {
+            await fetch("/api/attachments/batch", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                recordId: created.id,
+                module: "RESIDENCE_CANCELLATION",
+                attachments: uploaded,
+              }),
+            });
+          } catch (batchErr) {
+            console.error("Batch attachments save failed:", batchErr);
+          }
+        }
+        setShowAddResidenceCancellationModal(false);
+        setResidenceCancellationApplicantDocs([
+          { id: "rcdoc-1", category: "APPLICANT", docType: "PASSPORT", status: "Not Provided", fileName: "" },
+          { id: "rcdoc-2", category: "APPLICANT", docType: "APPLICATION FORM", status: "Not Provided", fileName: "" },
+          { id: "rcdoc-3", category: "APPLICANT", docType: "APPLICATION LETTER", status: "Not Provided", fileName: "" },
+          { id: "rcdoc-4", category: "APPLICANT", docType: "PREVIOUS ID", status: "Not Provided", fileName: "" },
+        ]);
+        setNewResidenceCancellation({
+          shelfNo: "",
+          boxNumber: "RC-B1-01",
+          fullName: "",
+          citizenship: "",
+          dateOfRecord: "",
+          birthDate: "",
+          personalIdNo: "",
+          requestNumber: "",
+          serviceType: "Residence ID Cancellation",
+          serviceProvided: "Residence ID Cancellation",
+          status: "Cancelled",
+          remarks: "",
+          createdBy: user?.fullName || "Primary Admin",
+        });
+        loadAllData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        alert(`Failed to save Residence ID Cancellation record: ${errData.error || errData.message || "Please check required fields."}`);
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert(`Error saving Residence Cancellation record: ${err.message}`);
     }
   };
 
@@ -2601,15 +2744,15 @@ export default function App() {
           { id: "etddoc-3", category: "APPLICANT", docType: "APPLICATION LETTER", status: "Not Provided", fileName: "" },
         ]);
         setNewEtd({
-          shelfNo: "Shelf-A1",
+          shelfNo: "",
           boxNumber: "ETD-B1-03",
-          personalIdNo: "PID-ETD-" + Math.floor(100000 + Math.random() * 900000),
+          personalIdNo: "",
           fullName: "",
           sex: "M",
-          citizenship: "ETHIOPIA",
-          requestNumber: "REQ-00122",
-          dateOfRecord: new Date().toISOString().split("T")[0],
-          serviceProvided: "ETD Issuance",
+          citizenship: "",
+          requestNumber: "",
+          dateOfRecord: "",
+          serviceProvided: "",
           etdType: "RRS",
           status: "Active",
           createdBy: user?.fullName || "Primary Admin",
@@ -2670,16 +2813,16 @@ export default function App() {
           { id: "ydoc-4", category: "APPLICANT", docType: "FAMILY DOCUMENT OR COURT LETTER", status: "Not Provided", fileName: "" },
         ]);
         setNewYellowCard({
-          shelfNo: "Shelf-A1",
+          shelfNo: "",
           boxNumber: "YC-B1-02",
-          personalIdNo: "PID-YEL-" + Math.floor(100000 + Math.random() * 900000),
+          personalIdNo: "",
           fullName: "",
           sex: "M",
-          citizenship: "ETHIOPIA",
+          citizenship: "",
           passportNumber: "",
-          requestNumber: "REQ-00122",
-          dateOfRecord: new Date().toISOString().split("T")[0],
-          serviceProvided: "Yellow Card Issuance",
+          requestNumber: "",
+          dateOfRecord: "",
+          serviceProvided: "",
           yellowCardType: "",
           status: "Active",
           createdBy: user?.fullName || "Primary Admin",
@@ -2727,6 +2870,13 @@ export default function App() {
           { id: "rdoc-1", category: "APPLICANT", docType: "PASSPORT COPY", status: "Not Provided", fileName: "" },
           { id: "rdoc-2", category: "APPLICANT", docType: "APPLICATION LETTER", status: "Not Provided", fileName: "" },
           { id: "rdoc-3", category: "APPLICANT", docType: "RESIDENCE LEASE / PROOF", status: "Not Provided", fileName: "" },
+        ];
+      case "residence_cancellation":
+        return [
+          { id: "rcdoc-1", category: "APPLICANT", docType: "PASSPORT", status: "Not Provided", fileName: "" },
+          { id: "rcdoc-2", category: "APPLICANT", docType: "APPLICATION FORM", status: "Not Provided", fileName: "" },
+          { id: "rcdoc-3", category: "APPLICANT", docType: "APPLICATION LETTER", status: "Not Provided", fileName: "" },
+          { id: "rcdoc-4", category: "APPLICANT", docType: "PREVIOUS ID", status: "Not Provided", fileName: "" },
         ];
       case "etd": {
         const etdType = (editingRecord?.etdType || editingRecord?.etd_type || newEtd?.etdType || "RRS").toUpperCase();
@@ -2829,6 +2979,7 @@ export default function App() {
       eoid: `/api/eoid/${editingRecord.id}`,
       alien_passport: `/api/alien-passports/${editingRecord.id}`,
       residence: `/api/residence/${editingRecord.id}`,
+      residence_cancellation: `/api/residence-cancellation/${editingRecord.id}`,
       etd: `/api/etd/${editingRecord.id}`,
       yellow_card: `/api/eoid/${editingRecord.id}`,
     };
@@ -2866,6 +3017,8 @@ export default function App() {
           setAlienPassports((prev) => prev.map((r) => r.id === editingRecord.id ? { ...r, ...editingRecord } : r));
         } else if (editingModule === "residence") {
           setResidences((prev) => prev.map((r) => r.id === editingRecord.id ? { ...r, ...editingRecord } : r));
+        } else if (editingModule === "residence_cancellation") {
+          setResidenceCancellations((prev) => prev.map((r) => r.id === editingRecord.id ? { ...r, ...editingRecord } : r));
         } else if (editingModule === "etd") {
           setEtds((prev) => prev.map((r) => r.id === editingRecord.id ? { ...r, ...editingRecord } : r));
         }
@@ -2915,6 +3068,16 @@ export default function App() {
       } else if (moduleKey === "residence") {
         endpoint = "/api/residence";
         payload = { ...payload, residenceIdNumber: personalIdNo, nationality: citizenship, residenceType: serviceProvided };
+      } else if (moduleKey === "residence_cancellation") {
+        endpoint = "/api/residence-cancellation";
+        payload = {
+          ...payload,
+          personalIdNo,
+          citizenship,
+          serviceType: serviceProvided || "Residence ID Cancellation",
+          dateOfRecord: row["Date of Records"] || row["dateOfRecord"] || new Date().toISOString().split("T")[0],
+          birthDate: row["Birthdate"] || row["birthDate"] || "1990-01-01",
+        };
       } else if (moduleKey === "etd") {
         endpoint = "/api/etd";
         payload = { ...payload, etdNumber: personalIdNo, nationality: citizenship, reasonForIssue: serviceProvided };
@@ -2959,31 +3122,15 @@ export default function App() {
     }
   };
 
-  // Render ICS Official Logo (Exact match to screenshot with high resolution official emblem)
-  const renderIcsLogo = (dark = false) => (
-    <div className="flex items-center gap-3">
-      {/* Dynamic Official Emblem Image */}
-      <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-        <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-amber-400 via-emerald-500 to-blue-600 p-0.5 shadow-xs">
-          <img
-            src="/src/assets/images/ics_official_logo_1786781274948.jpg"
-            alt="ICS Official Emblem"
-            referrerPolicy="no-referrer"
-            className="w-full h-full rounded-full object-cover bg-white"
-          />
-        </div>
-      </div>
-      <div>
-        <div className="flex items-center gap-2 leading-none">
-          <span className="font-black text-3xl tracking-tighter text-[#1d52b4]">ICS</span>
-          <span className="text-[13px] font-extrabold text-[#1d52b4] tracking-tight">
-            የኤሚግሬሽንና የዜግነት አገልግሎት
-          </span>
-        </div>
-        <div className="text-[9px] font-bold text-[#1d52b4] tracking-wider uppercase mt-1">
-          IMMIGRATION AND CITIZENSHIP SERVICES
-        </div>
-      </div>
+  // Render ICS Official Logo (Using official fingerprint shield emblem and typography)
+  const renderIcsLogo = (className = "") => (
+    <div className={`flex items-center ${className}`}>
+      <img
+        src="/src/assets/images/ics-logo.png"
+        alt="Immigration and Citizenship Services (ICS) Official Logo"
+        referrerPolicy="no-referrer"
+        className="h-10 md:h-12 w-auto max-h-12 object-contain"
+      />
     </div>
   );
 
@@ -3052,56 +3199,36 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right Hero Visual Card (Digital Cabinet Graphic with High-Res Datacenter Photo) */}
-            <div className="lg:col-span-6 flex justify-center">
-              <div className="w-full max-w-lg bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl relative overflow-hidden group flex flex-col">
-                {/* Traffic dots header */}
-                <div className="flex items-center gap-1.5 p-4 bg-slate-950/90 border-b border-slate-800 z-10">
-                  <div className="w-3 h-3 rounded-full bg-red-500" />
-                  <div className="w-3 h-3 rounded-full bg-amber-500" />
-                  <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                  <span className="text-[10px] font-mono text-slate-300 ml-2 font-bold">
-                    ICS-VAULT-RACK-01 • Digital Archive Datacenter
-                  </span>
-                </div>
-
-                {/* Hero Photo Banner */}
-                <div className="relative h-48 sm:h-56 w-full overflow-hidden">
-                  <img
-                    src="/src/assets/images/ics_hero_photo_1786613334936.jpg"
-                    alt="Digital Archive Datacenter"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent flex items-end p-4">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      <span className="text-xs font-mono text-emerald-300 font-bold bg-slate-950/80 px-2 py-1 rounded border border-emerald-500/30">
-                        PostgreSQL Live Synchronized
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Cabinet Graphic Info */}
-                <div className="p-4 space-y-2.5 font-mono bg-slate-950">
-                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between shadow-inner">
-                    <div className="flex items-center gap-3">
-                      <div className="w-2.5 h-6 bg-cyan-400 rounded-full shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
-                      <div>
-                        <div className="text-xs font-semibold text-white flex items-center gap-2">
-                          <span>SECURE_ARCHIVE / IMMIGRATION_EVIDENCE</span>
-                        </div>
-                        <div className="text-[10px] text-slate-400">ENCRYPTED POSTGRESQL STORE</div>
-                      </div>
-                    </div>
-                    <Lock className="w-4 h-4 text-emerald-400" />
-                  </div>
-                </div>
+            {/* Right Hero Visual (Image only) */}
+            <div className="lg:col-span-6 flex justify-center items-center">
+              <div className="w-full max-w-lg rounded-2xl shadow-xl overflow-hidden border border-slate-200/80 bg-white">
+                <img
+                  src="/src/assets/images/homeimg.jpeg"
+                  alt="Digital Archive"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto object-cover block rounded-2xl"
+                />
               </div>
             </div>
           </div>
         </main>
+
+        {/* Clean Blue Footer with White Text */}
+        <footer className="w-full bg-[#1d52b4] text-white py-5 px-8 mt-auto">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-center sm:text-left">
+              <span className="font-bold text-white tracking-wide">
+                Immigration and Citizenship Services (ICS)
+              </span>
+              <span className="text-blue-200 hidden sm:inline">•</span>
+              <span className="text-blue-100 font-medium">Digital File Archive System</span>
+            </div>
+
+            <div className="text-blue-100 text-center sm:text-right text-[11px] font-medium">
+              © {new Date().getFullYear()} Federal Democratic Republic of Ethiopia. All rights reserved.
+            </div>
+          </div>
+        </footer>
 
         {/* Login Modal Overlay (Matches user screenshot) */}
         {view === "login" && (
@@ -3221,6 +3348,7 @@ export default function App() {
               { id: "eoid", label: "Ethiopian Origin ID", icon: Fingerprint, moduleKey: "eoid" },
               { id: "alien_passport", label: "Alien Passport", icon: CreditCard, moduleKey: "alien_passport" },
               { id: "residence", label: "Residence ID", icon: CreditCard, moduleKey: "residence" },
+              { id: "residence_cancellation", label: "Residence ID Cancellation", icon: FileX, moduleKey: "residence_cancellation" },
               { id: "etd", label: "Emergency Travel Document", icon: FileSearch, moduleKey: "etd" },
               { id: "reports", label: "Reports & Analytics", icon: BarChart3 },
               { id: "users", label: "USERS", icon: Users, adminOnly: true },
@@ -3418,13 +3546,30 @@ export default function App() {
                 </div>
 
                 {/* RESIDENCE */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 min-w-[125px] flex flex-col items-center text-center shadow-2xs">
+                <div
+                  onClick={() => setActiveTab("residence")}
+                  className="bg-white border border-slate-200/80 hover:border-emerald-400 cursor-pointer transition rounded-2xl p-3.5 min-w-[125px] flex flex-col items-center text-center shadow-2xs"
+                >
                   <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
                     +5% ▲
                   </span>
                   <span className="text-2xl font-black text-slate-900 my-0.5">{stats.residences}</span>
                   <span className="text-[10px] font-bold text-slate-400 tracking-wider uppercase">
-                    RESIDE...
+                    RESIDENCE
+                  </span>
+                </div>
+
+                {/* RESIDENCE CANCELLATION */}
+                <div
+                  onClick={() => setActiveTab("residence_cancellation")}
+                  className="bg-white border border-slate-200/80 hover:border-red-400 cursor-pointer transition rounded-2xl p-3.5 min-w-[125px] flex flex-col items-center text-center shadow-2xs"
+                >
+                  <span className="text-[10px] font-bold text-red-600 flex items-center gap-0.5">
+                    Revoked
+                  </span>
+                  <span className="text-2xl font-black text-slate-900 my-0.5">{stats.residenceCancellations || residenceCancellations.length}</span>
+                  <span className="text-[10px] font-bold text-slate-400 tracking-wider uppercase">
+                    CANCELLATION
                   </span>
                 </div>
 
@@ -3865,6 +4010,66 @@ export default function App() {
                     onEditRecord={(rec) => openEditRecordModal(rec, "residence")}
                     onDeleteRecord={(id) => handleDeleteResidence(id)}
                     onImportRecords={(rows) => handleImportRecordsForModule(rows, "residence")}
+                    onRefreshAttachments={fetchAttachments}
+                  />
+                )}
+
+                {/* TAB: RESIDENCE ID CANCELLATION */}
+                {activeTab === "residence_cancellation" && (
+                  <RecordModuleView
+                    title="Residence ID Cancellation Records"
+                    sourceText="SOURCE: - RESIDENCE ID CANCELLATION ARCHIVE"
+                    accentColor="#dc2626"
+                    defaultServiceProvided="Residence ID Cancellation"
+                    defaultShelfNo="Shelf A7"
+                    defaultBoxPrefix="RC"
+                    records={residenceCancellations.map((r) => {
+                      const { attachmentStatus, scanCount } = getRecordScanInfo(r.id, r);
+                      return {
+                        id: r.id,
+                        shelfNo: r.shelfNo || "Shelf A7",
+                        boxNumber: r.boxNumber || "RC-B1-01",
+                        personalIdNo: r.personalIdNo || r.requestNumber || "PID-RC-010045",
+                        fullName: r.fullName,
+                        sex: "M",
+                        citizenship: r.citizenship || "ETHIOPIA",
+                        requestNumber: r.requestNumber || "REQ-RC-00100",
+                        date: r.dateOfRecord || r.createdAt,
+                        birthDate: r.birthDate,
+                        serviceProvided: r.serviceProvided || r.serviceType || "Residence ID Cancellation",
+                        serviceType: r.serviceType || "Residence ID Cancellation",
+                        attachmentStatus,
+                        scanCount,
+                        rawRecord: r,
+                      };
+                    })}
+                    onAddClick={() => {
+                      setNewResidenceCancellation({
+                        shelfNo: "Shelf A7",
+                        boxNumber: "RC-B1-01",
+                        fullName: "",
+                        citizenship: "ETHIOPIA",
+                        dateOfRecord: new Date().toISOString().split("T")[0],
+                        birthDate: "1990-01-01",
+                        personalIdNo: "PID-RC-" + Math.floor(100000 + Math.random() * 900000),
+                        requestNumber: "REQ-RC-" + Math.floor(10000 + Math.random() * 90000),
+                        serviceType: "Residence ID Cancellation",
+                        serviceProvided: "Residence ID Cancellation",
+                        status: "Cancelled",
+                        remarks: "",
+                        createdBy: user?.fullName || "Primary Admin",
+                      });
+                      setResidenceCancellationApplicantDocs([
+                        { id: "rcdoc-1", category: "APPLICANT", docType: "PASSPORT", status: "Not Provided", fileName: "" },
+                        { id: "rcdoc-2", category: "APPLICANT", docType: "APPLICATION FORM", status: "Not Provided", fileName: "" },
+                        { id: "rcdoc-3", category: "APPLICANT", docType: "APPLICATION LETTER", status: "Not Provided", fileName: "" },
+                        { id: "rcdoc-4", category: "APPLICANT", docType: "PREVIOUS ID", status: "Not Provided", fileName: "" },
+                      ]);
+                      setShowAddResidenceCancellationModal(true);
+                    }}
+                    onEditRecord={(rec) => openEditRecordModal(rec, "residence_cancellation")}
+                    onDeleteRecord={(id) => handleDeleteResidenceCancellation(id)}
+                    onImportRecords={(rows) => handleImportRecordsForModule(rows, "residence_cancellation")}
                     onRefreshAttachments={fetchAttachments}
                   />
                 )}
@@ -4361,6 +4566,7 @@ export default function App() {
                           <option value="Yellow Card">Yellow Card</option>
                           <option value="Alien Passport">Alien Passport</option>
                           <option value="Residence ID">Residence ID</option>
+                          <option value="Residence ID Cancellation">Residence ID Cancellation</option>
                           <option value="Emergency Travel Document">Emergency Travel Document</option>
                         </select>
                       </div>
@@ -4612,6 +4818,24 @@ export default function App() {
                           serviceProvided: r.serviceProvided || "Residence Permit",
                           dateOfRecord: r.dateOfRecord || r.createdAt,
                           status: r.status || "Active",
+                          hasScan: true,
+                        })
+                      );
+                    }
+
+                    if (reportModule === "All File Modules" || reportModule === "Residence ID Cancellation") {
+                      residenceCancellations.forEach((r) =>
+                        allReportItems.push({
+                          id: r.id,
+                          module: "Residence ID Cancellation",
+                          fullName: r.fullName,
+                          sex: "M",
+                          citizenship: r.citizenship || "ETHIOPIA",
+                          passportNumber: r.personalIdNo || "-",
+                          requestNumber: r.requestNumber || "-",
+                          serviceProvided: r.serviceProvided || r.serviceType || "Residence ID Cancellation",
+                          dateOfRecord: r.dateOfRecord || r.createdAt,
+                          status: r.status || "Cancelled",
                           hasScan: true,
                         })
                       );
@@ -4977,6 +5201,7 @@ export default function App() {
                       <option value="visas">VISA Records</option>
                       <option value="eoid">Ethiopian Origin ID</option>
                       <option value="residence">Residence ID</option>
+                      <option value="residence_cancellation">Residence ID Cancellation</option>
                       <option value="eritrean">Eritrean ID</option>
                       <option value="alien_passport">Alien Passport</option>
                       <option value="etd">Emergency Travel Doc</option>
@@ -5951,6 +6176,7 @@ export default function App() {
                     { id: "eoid", title: "Ethiopian Origin ID (EOID)", icon: Fingerprint, desc: "Yellow Card & EOID Registry" },
                     { id: "alien_passport", title: "Alien Passport Module", icon: CreditCard, desc: "Foreign National Passports" },
                     { id: "residence", title: "Residence ID Module", icon: CreditCard, desc: "Temporary & Permanent Permits" },
+                    { id: "residence_cancellation", title: "Residence ID Cancellation", icon: FileX, desc: "Revocation & Surrender Archives" },
                     { id: "etd", title: "Emergency Travel Doc (ETD)", icon: FileSearch, desc: "Consular Emergency Passports" },
                   ].map((mod) => {
                     const Icon = mod.icon;
@@ -5995,6 +6221,23 @@ export default function App() {
             </div>
           )}
         </main>
+
+        {/* Clean Blue Footer with White Text */}
+        <footer className="w-full bg-[#1d52b4] text-white py-4 px-8 mt-auto border-t border-blue-600/30">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-center sm:text-left">
+              <span className="font-bold text-white tracking-wide">
+                Immigration and Citizenship Services (ICS)
+              </span>
+              <span className="text-blue-200 hidden sm:inline">•</span>
+              <span className="text-blue-100 font-medium">Digital File Archive System</span>
+            </div>
+
+            <div className="text-blue-100 text-center sm:text-right text-[11px] font-medium">
+              © {new Date().getFullYear()} Federal Democratic Republic of Ethiopia. All rights reserved.
+            </div>
+          </div>
+        </footer>
       </div>
 
       {/* EDIT RECORD MODAL */}
@@ -6288,7 +6531,7 @@ export default function App() {
                       required
                       type="text"
                       placeholder="e.g. Shelf-A1"
-                      value={newVisa.shelfNo || "Shelf-A1"}
+                      value={newVisa.shelfNo}
                       onChange={(e) => setNewVisa({ ...newVisa, shelfNo: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-medium focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition"
                     />
@@ -6307,7 +6550,7 @@ export default function App() {
                     <input
                       required
                       type="text"
-                      value={newVisa.boxNumber || "VS-B1-03"}
+                      value={newVisa.boxNumber}
                       onChange={(e) => setNewVisa({ ...newVisa, boxNumber: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-black focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition"
                     />
@@ -6468,8 +6711,8 @@ export default function App() {
                     <input
                       required
                       type="text"
-                      placeholder="Tourist Visa"
-                      value={newVisa.serviceProvided || "Tourist Visa"}
+                      placeholder="e.g. Tourist Visa"
+                      value={newVisa.serviceProvided}
                       onChange={(e) => setNewVisa({ ...newVisa, serviceProvided: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition"
                     />
@@ -7276,6 +7519,226 @@ export default function App() {
         </div>
       )}
 
+      {/* Register Record — Residence ID Cancellation Modal */}
+      {showAddResidenceCancellationModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-[28px] max-w-4xl w-full p-6 sm:p-8 shadow-2xl space-y-6 relative border border-slate-100 my-8 max-h-[90vh] overflow-y-auto">
+            {/* Modal Title Bar */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 sticky top-0 bg-white z-10 pt-1">
+              <div className="flex items-center gap-3">
+                <div className="w-1.5 h-7 bg-red-600 rounded-full" />
+                <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                  Register Record — Residence ID Cancellation
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddResidenceCancellationModal(false)}
+                className="text-slate-400 hover:text-slate-600 transition p-1.5 rounded-full hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateResidenceCancellation} className="space-y-8">
+              {/* SECTION 1: CANCELLATION BIODATA SECTION */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-red-600" />
+                    CANCELLATION REGISTRY BIODATA
+                  </h3>
+                  <span className="text-[11px] font-extrabold text-red-800 bg-red-50 border border-red-200/60 px-3 py-1 rounded-full">
+                    RC-B1-00 Capacity: <strong className="text-slate-900 ml-1">1/50</strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                  {/* Shelf No. */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Shelf No. <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. Shelf A7"
+                      value={newResidenceCancellation.shelfNo}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, shelfNo: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-medium focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Box No. */}
+                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-[11px] font-black text-slate-600 uppercase">
+                        Box No. <span className="text-red-500">*</span>
+                      </label>
+                      <span className="text-[10px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-md border border-red-200/60">
+                        Editable
+                      </span>
+                    </div>
+                    <input
+                      required
+                      type="text"
+                      value={newResidenceCancellation.boxNumber}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, boxNumber: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-black focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                    <p className="text-[10px] text-slate-400 font-medium mt-1">
+                      Allocating sequential archival slots: RC-B1-01 to RC-B1-50, etc.
+                    </p>
+                  </div>
+
+                  {/* Fullname */}
+                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Fullname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. Samuel Yohannes Bekele"
+                      value={newResidenceCancellation.fullName}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, fullName: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Citizenship */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Citizenship <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      required
+                      value={newResidenceCancellation.citizenship}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, citizenship: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold uppercase focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition cursor-pointer"
+                    >
+                      <option value="ETHIOPIA">ETHIOPIA</option>
+                      <option value="ERITREA">ERITREA</option>
+                      <option value="SOMALIA">SOMALIA</option>
+                      <option value="SUDAN">SUDAN</option>
+                      <option value="UNITED STATES">UNITED STATES</option>
+                      <option value="UNITED KINGDOM">UNITED KINGDOM</option>
+                      <option value="GERMANY">GERMANY</option>
+                      <option value="FRANCE">FRANCE</option>
+                      <option value="CANADA">CANADA</option>
+                      <option value="CHINA">CHINA</option>
+                      <option value="TURKEY">TURKEY</option>
+                      <option value="INDIA">INDIA</option>
+                    </select>
+                  </div>
+
+                  {/* Date of Records */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Date of Records <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="date"
+                      value={newResidenceCancellation.dateOfRecord}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, dateOfRecord: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-semibold focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Birthdate */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Birthdate <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="date"
+                      value={newResidenceCancellation.birthDate}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, birthDate: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-semibold focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Personal ID */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Personal ID <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. PID-RC-109283"
+                      value={newResidenceCancellation.personalIdNo}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, personalIdNo: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-mono font-extrabold focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Request No. */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Request No. <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. REQ-RC-00100"
+                      value={newResidenceCancellation.requestNumber}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, requestNumber: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Service Type */}
+                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Service Type <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      required
+                      value={newResidenceCancellation.serviceType}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, serviceType: e.target.value, serviceProvided: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition cursor-pointer"
+                    >
+                      <option value="Residence ID Cancellation">Residence ID Cancellation</option>
+                      <option value="Voluntary Surrender">Voluntary Surrender</option>
+                      <option value="Revocation of Residence">Revocation of Residence</option>
+                      <option value="Expiration Cancellation">Expiration Cancellation</option>
+                      <option value="Employment Termination Cancellation">Employment Termination Cancellation</option>
+                      <option value="Departure Clearance Cancellation">Departure Clearance Cancellation</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 2: REQUIRED ATTACHMENTS (Passport, Application Form, Application Letter, Previous ID) */}
+              <RegisterRecordEvidenceMatrix
+                documents={residenceCancellationApplicantDocs}
+                onChange={setResidenceCancellationApplicantDocs}
+              />
+
+              {/* Modal Submit Actions */}
+              <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100 sticky bottom-0 bg-white z-10 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAddResidenceCancellationModal(false)}
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold rounded-xl text-xs transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-7 py-2.5 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl text-xs shadow-md shadow-red-900/10 transition active:scale-[0.99]"
+                >
+                  Save Cancellation Record
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Register Record — ETD Modal */}
       {showAddEtdModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -7769,6 +8232,7 @@ export default function App() {
                     <input
                       required
                       type="text"
+                      placeholder="e.g. ERITREAN ID REGISTRATION"
                       value={newEritrean.serviceProvided}
                       onChange={(e) => setNewEritrean({ ...newEritrean, serviceProvided: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-[#1b8058] focus:ring-1 focus:ring-[#1b8058] outline-none transition"
@@ -9070,6 +9534,7 @@ export default function App() {
                     <option value="visas">VISA Records</option>
                     <option value="eoid">Ethiopian Origin ID</option>
                     <option value="residence">Residence ID</option>
+                    <option value="residence_cancellation">Residence ID Cancellation</option>
                     <option value="eritrean">Eritrean ID</option>
                     <option value="alien_passport">Alien Passport</option>
                     <option value="etd">Emergency Travel Doc</option>

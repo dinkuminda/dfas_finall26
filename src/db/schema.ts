@@ -111,6 +111,29 @@ export const residenceRecords = pgTable("residence_records", {
   uniqueIndex("residence_records_passport_full_name_idx").on(table.passportNumber, table.fullName),
 ]);
 
+export const residenceCancellationRecords = pgTable("residence_cancellation_records", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  shelfNo: varchar("shelf_no", { length: 100 }),
+  boxNumber: varchar("box_number", { length: 100 }),
+  fullName: varchar("full_name", { length: 255 }).notNull(),
+  citizenship: varchar("citizenship", { length: 100 }),
+  dateOfRecord: varchar("date_of_record", { length: 100 }),
+  birthDate: varchar("birth_date", { length: 100 }),
+  personalIdNo: varchar("personal_id_no", { length: 100 }),
+  requestNumber: varchar("request_number", { length: 100 }),
+  serviceType: varchar("service_type", { length: 100 }).default("Residence ID Cancellation"),
+  serviceProvided: varchar("service_provided", { length: 255 }).default("Residence ID Cancellation"),
+  status: varchar("status", { length: 50 }).notNull().default("Cancelled"),
+  notes: text("notes"),
+  remarks: text("remarks"),
+  createdBy: varchar("created_by", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("residence_cancellation_req_idx").on(table.requestNumber),
+  index("residence_cancellation_name_idx").on(table.fullName),
+]);
+
 export const etdRecords = pgTable("etd_records", {
   id: uuid("id").defaultRandom().primaryKey(),
   etdNumber: varchar("etd_number", { length: 100 }),

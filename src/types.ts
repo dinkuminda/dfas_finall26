@@ -52,6 +52,25 @@ export interface ResidenceRecord {
   createdAt: string;
 }
 
+export interface ResidenceCancellationRecord {
+  id: string;
+  shelfNo?: string;
+  boxNumber?: string;
+  fullName: string;
+  citizenship?: string;
+  dateOfRecord?: string;
+  birthDate?: string;
+  personalIdNo?: string;
+  requestNumber?: string;
+  serviceType?: string;
+  serviceProvided?: string;
+  status?: string;
+  remarks?: string;
+  notes?: string;
+  createdBy?: string;
+  createdAt: string;
+}
+
 export interface EtdRecord {
   id: string;
   etdNumber: string;
@@ -126,6 +145,7 @@ export interface Stats {
   visas: number;
   eoids: number;
   residences: number;
+  residenceCancellations?: number;
   etds: number;
   eritreanIds: number;
   alienPassports: number;

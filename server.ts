@@ -16,6 +16,7 @@ import {
   etdRecords,
   eritreanRecords,
   alienPassportRecords,
+  residenceCancellationRecords,
   auditLogs,
   recordAttachments,
 } from "./src/db/index";
@@ -183,6 +184,28 @@ function cleanEoidUpdate(body: any) {
   return update;
 }
 
+function cleanResidenceCancellationUpdate(body: any) {
+  const update: any = { updatedAt: new Date() };
+  if (body.shelfNo !== undefined) update.shelfNo = body.shelfNo;
+  if (body.boxNumber !== undefined) update.boxNumber = body.boxNumber;
+  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.citizenship !== undefined || body.nationality !== undefined) update.citizenship = body.citizenship || body.nationality;
+  if (body.dateOfRecord !== undefined || body.date !== undefined) update.dateOfRecord = body.dateOfRecord || body.date;
+  if (body.birthDate !== undefined || body.dob !== undefined) update.birthDate = body.birthDate || body.dob;
+  if (body.personalIdNo !== undefined) update.personalIdNo = body.personalIdNo;
+  if (body.requestNumber !== undefined) update.requestNumber = body.requestNumber;
+  if (body.serviceType !== undefined || body.serviceProvided !== undefined) {
+    update.serviceType = body.serviceType || body.serviceProvided;
+    update.serviceProvided = body.serviceType || body.serviceProvided;
+  }
+  if (body.status !== undefined) update.status = body.status;
+  if (body.remarks !== undefined || body.notes !== undefined) {
+    update.remarks = body.remarks || body.notes;
+    update.notes = body.remarks || body.notes;
+  }
+  return update;
+}
+
 function cleanResidenceUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.residenceIdNumber !== undefined || body.personalIdNo !== undefined) update.residenceIdNumber = body.residenceIdNumber || body.personalIdNo;
@@ -291,6 +314,17 @@ async function performDataDeduplication(db: any, execute: boolean = false) {
       keyExtractors: [
         { label: "Residence ID Number", fn: (r: any) => r.residenceIdNumber },
         { label: "Passport + Full Name", fn: (r: any) => r.passportNumber && r.fullName ? `${r.passportNumber.trim().toLowerCase()}::${r.fullName.trim().toLowerCase()}` : "" },
+      ],
+    },
+    {
+      table: residenceCancellationRecords,
+      tableName: "residence_cancellation_records",
+      moduleLabel: "Residence ID Cancellation Records",
+      auditModule: "RESIDENCE_CANCELLATION",
+      keyExtractors: [
+        { label: "Request Number", fn: (r: any) => r.requestNumber },
+        { label: "Personal ID", fn: (r: any) => r.personalIdNo },
+        { label: "Full Name + Citizenship", fn: (r: any) => r.fullName && r.citizenship ? `${r.fullName.trim().toLowerCase()}::${r.citizenship.trim().toLowerCase()}` : "" },
       ],
     },
     {
@@ -516,6 +550,7 @@ async function startServer() {
       const [vCount] = await db.select({ count: sql<number>`count(*)` }).from(visaRecords);
       const [eCount] = await db.select({ count: sql<number>`count(*)` }).from(eoidRecords);
       const [rCount] = await db.select({ count: sql<number>`count(*)` }).from(residenceRecords);
+      const [rcCount] = await db.select({ count: sql<number>`count(*)` }).from(residenceCancellationRecords);
       const [etCount] = await db.select({ count: sql<number>`count(*)` }).from(etdRecords);
       const [erCount] = await db.select({ count: sql<number>`count(*)` }).from(eritreanRecords);
       const [apCount] = await db.select({ count: sql<number>`count(*)` }).from(alienPassportRecords);
@@ -525,6 +560,7 @@ async function startServer() {
         Number(vCount.count) +
         Number(eCount.count) +
         Number(rCount.count) +
+        Number(rcCount.count) +
         Number(etCount.count) +
         Number(erCount.count) +
         Number(apCount.count);
@@ -534,6 +570,7 @@ async function startServer() {
         visas: Number(vCount.count),
         eoids: Number(eCount.count),
         residences: Number(rCount.count),
+        residenceCancellations: Number(rcCount.count),
         etds: Number(etCount.count),
         eritreanIds: Number(erCount.count),
         alienPassports: Number(apCount.count),
@@ -660,7 +697,7 @@ async function startServer() {
             role: "SUPER_ADMIN",
             department: "System Administration & Evidence Structuring",
             passwordHash: seedAdminHash,
-            clearances: JSON.stringify(["visas", "eritrean", "eoid", "eoid_minor", "residence", "etd", "alien_passport"]),
+            clearances: JSON.stringify(["visas", "eritrean", "eoid", "eoid_minor", "residence", "residence_cancellation", "etd", "alien_passport"]),
             permission: "Full Access, System Config, Add, View, Edit, Delete, Export, Audit",
             failedAttempts: 0,
             isLocked: false,
@@ -2047,6 +2084,138 @@ async function startServer() {
     }
   });
 
+  // Residence ID Cancellation Endpoints
+  app.get(["/api/residence-cancellation", "/api/residence_cancellation", "/api/residence-cancellations"], async (req, res) => {
+    try {
+      const db = getDb();
+      const records = await db.select().from(residenceCancellationRecords).orderBy(desc(residenceCancellationRecords.createdAt));
+      const recordsWithAtts = await attachFilesToRecords(records);
+      res.json(recordsWithAtts);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post(["/api/residence-cancellation", "/api/residence_cancellation", "/api/residence-cancellations"], async (req, res) => {
+    try {
+      const db = getDb();
+      const body = req.body || {};
+      const fullName = (body.fullName || "Applicant Name").trim();
+      const citizenship = (body.citizenship || body.nationality || "ETHIOPIA").trim();
+      const requestNumber = (body.requestNumber || `REQ-RC-${Date.now()}`).trim();
+      const personalIdNo = (body.personalIdNo || `PID-RC-${Math.floor(100000 + Math.random() * 900000)}`).trim();
+
+      const payload: any = {
+        shelfNo: body.shelfNo || "Shelf A7",
+        boxNumber: body.boxNumber || "RC-B1-01",
+        fullName,
+        citizenship,
+        dateOfRecord: body.dateOfRecord || body.date || new Date().toISOString().split("T")[0],
+        birthDate: body.birthDate || body.dob || "1990-01-01",
+        personalIdNo,
+        requestNumber,
+        serviceType: body.serviceType || body.serviceProvided || "Residence ID Cancellation",
+        serviceProvided: body.serviceProvided || body.serviceType || "Residence ID Cancellation",
+        status: body.status || "Cancelled",
+        remarks: body.remarks || body.notes || "",
+        notes: body.notes || body.remarks || "",
+        createdBy: body.createdBy || "Primary Admin",
+      };
+
+      const newRecord = await db.insert(residenceCancellationRecords).values(payload).returning();
+      const createdRecord = newRecord[0];
+
+      // Save attachments if provided
+      let savedAtts: any[] = [];
+      const attsToSave = body.attachments || body.attachedDocuments;
+      if (Array.isArray(attsToSave) && attsToSave.length > 0) {
+        savedAtts = await saveRecordAttachmentsInternal(
+          createdRecord.id,
+          "residence_cancellation",
+          attsToSave,
+          payload.createdBy
+        );
+      }
+
+      await db.insert(auditLogs).values({
+        userName: payload.createdBy,
+        action: "CREATE_RESIDENCE_CANCELLATION",
+        module: "RESIDENCE_CANCELLATION",
+        details: `Created Residence ID Cancellation record for ${payload.fullName} (Req: ${payload.requestNumber})`,
+      });
+
+      res.status(201).json({
+        ...createdRecord,
+        attachments: savedAtts,
+      });
+    } catch (err: any) {
+      console.error("Error creating Residence Cancellation record:", err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.put(["/api/residence-cancellation/:id", "/api/residence_cancellation/:id"], async (req, res) => {
+    try {
+      const db = getDb();
+      const { id } = req.params;
+      const cleanData = cleanResidenceCancellationUpdate(req.body);
+      let updated: any[] = [];
+      try {
+        updated = await db.update(residenceCancellationRecords).set(cleanData).where(eq(residenceCancellationRecords.id, id)).returning();
+      } catch (drizzleErr) {
+        const result = await db.execute(sql`
+          UPDATE residence_cancellation_records 
+          SET 
+            full_name = COALESCE(${req.body.fullName || null}, full_name),
+            citizenship = COALESCE(${req.body.citizenship || req.body.nationality || null}, citizenship),
+            shelf_no = COALESCE(${req.body.shelfNo || null}, shelf_no),
+            box_number = COALESCE(${req.body.boxNumber || null}, box_number),
+            personal_id_no = COALESCE(${req.body.personalIdNo || null}, personal_id_no),
+            request_number = COALESCE(${req.body.requestNumber || null}, request_number),
+            date_of_record = COALESCE(${req.body.dateOfRecord || req.body.date || null}, date_of_record),
+            birth_date = COALESCE(${req.body.birthDate || req.body.dob || null}, birth_date),
+            service_type = COALESCE(${req.body.serviceType || req.body.serviceProvided || null}, service_type),
+            service_provided = COALESCE(${req.body.serviceProvided || req.body.serviceType || null}, service_provided),
+            remarks = COALESCE(${req.body.remarks || req.body.notes || null}, remarks),
+            notes = COALESCE(${req.body.notes || req.body.remarks || null}, notes),
+            updated_at = NOW()
+          WHERE id::text = ${id} OR personal_id_no = ${id} OR request_number = ${id}
+          RETURNING *
+        `);
+        updated = result.rows;
+      }
+
+      await db.insert(auditLogs).values({
+        userName: req.body.createdBy || "Primary Admin",
+        action: "UPDATE_RESIDENCE_CANCELLATION",
+        module: "RESIDENCE_CANCELLATION",
+        details: `Updated Residence ID Cancellation record for ${req.body.fullName || updated[0]?.fullName || id}`,
+      });
+
+      res.json(updated[0] || { id, ...cleanData });
+    } catch (err: any) {
+      console.error("PUT residence cancellation error:", err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete(["/api/residence-cancellation/:id", "/api/residence_cancellation/:id"], async (req, res) => {
+    try {
+      const { id } = req.params;
+      const result = await deleteRecordFromDatabase(
+        residenceCancellationRecords,
+        "residence_cancellation_records",
+        id,
+        "RESIDENCE_CANCELLATION",
+        ["personal_id_no", "request_number", "full_name"]
+      );
+      res.json({ success: true, deleted: result.record });
+    } catch (err: any) {
+      console.error("[Delete Residence Cancellation Error]", err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // ETD Endpoints
   app.get("/api/etd", async (req, res) => {
     try {
@@ -2837,6 +3006,11 @@ Output ONLY valid JSON.`,
         tableName = "alien_passport_records";
         moduleName = "ALIEN_PASSPORT";
         identifierColumns.push("alien_passport_number");
+      } else if (modLower.includes("cancellation")) {
+        targetTable = residenceCancellationRecords;
+        tableName = "residence_cancellation_records";
+        moduleName = "RESIDENCE_CANCELLATION";
+        identifierColumns.push("request_number", "personal_id_no", "full_name");
       } else if (modLower.includes("residence")) {
         targetTable = residenceRecords;
         tableName = "residence_records";

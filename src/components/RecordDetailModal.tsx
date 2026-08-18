@@ -81,7 +81,9 @@ export default function RecordDetailModal({
 
   // Extract module name key
   const titleLower = title.toLowerCase();
-  const moduleKey = titleLower.includes("eritrean")
+  const moduleKey = titleLower.includes("cancellation")
+    ? "residence_cancellation"
+    : titleLower.includes("eritrean")
     ? "eritrean"
     : titleLower.includes("yellow")
     ? "yellow_card"
