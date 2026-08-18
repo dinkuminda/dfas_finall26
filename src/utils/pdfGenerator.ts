@@ -8,6 +8,7 @@ export interface RecordDetailData {
   fullName: string;
   sex?: string;
   citizenship?: string;
+  nationality?: string;
   requestNumber?: string;
   date?: string;
   serviceProvided?: string;
@@ -16,6 +17,10 @@ export interface RecordDetailData {
   passportNumber?: string;
   validFrom?: string;
   expiryDate?: string;
+  issueDate?: string;
+  organization?: string;
+  remarks?: string;
+  notes?: string;
   eoidType?: string;
   etdType?: string;
   guardianFullName?: string;
