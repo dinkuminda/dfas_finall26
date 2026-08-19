@@ -324,36 +324,37 @@ export const DesktopPostgresModal: React.FC<DesktopPostgresModalProps> = ({
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">1</span>
-                  Create Desktop PostgreSQL Database
+                  Create Database in pgAdmin 4
                 </h3>
-                <p>Open pgAdmin, DBeaver, or psql on your desktop machine and run:</p>
-                <pre className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-emerald-400 font-mono overflow-x-auto text-[11px]">
-                  CREATE DATABASE ics_db;
-                </pre>
+                <p>Open <b>pgAdmin 4</b> on your computer, right-click <b>Databases</b> in the left sidebar tree, and select <b>Create &gt; Database...</b></p>
+                <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-200">
+                  Database name: <span className="text-emerald-400 font-bold">dfas_db</span> (or <span className="text-emerald-400 font-bold">ics_db</span>)
+                </div>
+                <p>Click <b>Save</b> to create the database.</p>
               </div>
 
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">2</span>
-                  Allow TCP Connections (If connecting from Cloud/Docker)
+                  Execute schema.sql via pgAdmin Query Tool
                 </h3>
-                <p>If your desktop database is on local network or public IP, ensure <code className="text-blue-400 font-mono">postgresql.conf</code> contains:</p>
-                <pre className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-blue-300 font-mono overflow-x-auto text-[11px]">
-                  listen_addresses = '*'
-                </pre>
-                <p>And <code className="text-blue-400 font-mono">pg_hba.conf</code> contains:</p>
-                <pre className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-blue-300 font-mono overflow-x-auto text-[11px]">
-                  host all all 0.0.0.0/0 md5
-                </pre>
+                <p>1. In pgAdmin, right-click your newly created database (<code className="text-emerald-400 font-mono">dfas_db</code>) and click <b>Query Tool</b>.</p>
+                <p>2. Switch to the <b>"View schema.sql"</b> tab above and click <b>Copy SQL</b> (or <b>Download File</b>).</p>
+                <p>3. Paste the entire SQL script into the pgAdmin Query Tool editor and press <b>F5</b> (or click the Play/Execute button).</p>
+                <p className="text-emerald-400">All tables (<code className="font-mono text-emerald-300">users</code>, <code className="font-mono text-emerald-300">visa_records</code>, <code className="font-mono text-emerald-300">eoid_records</code>, <code className="font-mono text-emerald-300">residence_records</code>, <code className="font-mono text-emerald-300">etd_records</code>, <code className="font-mono text-emerald-300">eritrean_records</code>, <code className="font-mono text-emerald-300">alien_passport_records</code>, <code className="font-mono text-emerald-300">audit_logs</code>, <code className="font-mono text-emerald-300">record_attachments</code>) will be created with primary keys and indexes.</p>
               </div>
 
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">3</span>
-                  Enter Connection String in App
+                  Connect This Application
                 </h3>
-                <p>Enter your desktop PostgreSQL URI format in the Connection tab and click <b>"Connect & Execute schema.sql"</b>.</p>
-                <p className="text-emerald-400">All data inserted from the UI will instantly insert into your desktop PostgreSQL tables!</p>
+                <p>Switch to the <b>Database Connection</b> tab above, enter your PostgreSQL connection string:</p>
+                <pre className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-blue-300 font-mono overflow-x-auto text-[11px]">
+                  postgresql://postgres:YOUR_PASSWORD@localhost:5432/dfas_db
+                </pre>
+                <p>Click <b>"Connect & Execute schema.sql"</b> or <b>"Test Connection Only"</b>.</p>
+                <p className="text-emerald-400">All records created, edited, searched, or archived in the web app will sync in real-time with your PostgreSQL tables visible in pgAdmin!</p>
               </div>
             </div>
           )}

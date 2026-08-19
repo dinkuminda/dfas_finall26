@@ -90,11 +90,71 @@ function sanitizeRecordData(body: any) {
   return rest;
 }
 
+function resolveNames(body: any) {
+  let firstName = (body.firstName !== undefined ? String(body.firstName) : "").trim();
+  let middleName = (body.middleName !== undefined ? String(body.middleName) : "").trim();
+  let lastName = (body.lastName !== undefined ? String(body.lastName) : "").trim();
+  let fullName = (body.fullName !== undefined ? String(body.fullName) : "").trim();
+
+  if (!firstName && !lastName && fullName) {
+    const parts = fullName.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      firstName = parts[0];
+    } else if (parts.length === 2) {
+      firstName = parts[0];
+      lastName = parts[1];
+    } else if (parts.length >= 3) {
+      firstName = parts[0];
+      middleName = parts.slice(1, -1).join(" ");
+      lastName = parts[parts.length - 1];
+    }
+  }
+
+  if (!fullName && (firstName || middleName || lastName)) {
+    fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+  }
+
+  return { firstName, middleName, lastName, fullName };
+}
+
+function resolveGuardianNames(body: any) {
+  let guardianFirstName = (body.guardianFirstName !== undefined ? String(body.guardianFirstName) : "").trim();
+  let guardianMiddleName = (body.guardianMiddleName !== undefined ? String(body.guardianMiddleName) : "").trim();
+  let guardianLastName = (body.guardianLastName !== undefined ? String(body.guardianLastName) : "").trim();
+  let guardianFullName = (body.guardianFullName !== undefined ? String(body.guardianFullName) : "").trim();
+
+  if (!guardianFirstName && !guardianLastName && guardianFullName) {
+    const parts = guardianFullName.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      guardianFirstName = parts[0];
+    } else if (parts.length === 2) {
+      guardianFirstName = parts[0];
+      guardianLastName = parts[1];
+    } else if (parts.length >= 3) {
+      guardianFirstName = parts[0];
+      guardianMiddleName = parts.slice(1, -1).join(" ");
+      guardianLastName = parts[parts.length - 1];
+    }
+  }
+
+  if (!guardianFullName && (guardianFirstName || guardianMiddleName || guardianLastName)) {
+    guardianFullName = [guardianFirstName, guardianMiddleName, guardianLastName].filter(Boolean).join(" ");
+  }
+
+  return { guardianFirstName, guardianMiddleName, guardianLastName, guardianFullName };
+}
+
 function cleanEritreanUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.eritreanIdNumber !== undefined || body.personalIdNo !== undefined) update.eritreanIdNumber = body.eritreanIdNumber || body.personalIdNo;
   if (body.passportNumber !== undefined) update.passportNumber = body.passportNumber;
-  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.firstName !== undefined || body.middleName !== undefined || body.lastName !== undefined || body.fullName !== undefined) {
+    const { firstName, middleName, lastName, fullName } = resolveNames(body);
+    if (firstName) update.firstName = firstName;
+    if (middleName !== undefined) update.middleName = middleName;
+    if (lastName) update.lastName = lastName;
+    if (fullName) update.fullName = fullName;
+  }
   if (body.issueDate !== undefined || body.date !== undefined) update.issueDate = body.issueDate || body.date;
   if (body.status !== undefined) update.status = body.status;
   if (body.shelfNo !== undefined) update.shelfNo = body.shelfNo;
@@ -116,7 +176,13 @@ function cleanAlienUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.alienPassportNumber !== undefined || body.personalIdNo !== undefined) update.alienPassportNumber = body.alienPassportNumber || body.personalIdNo;
   if (body.passportNumber !== undefined) update.passportNumber = body.passportNumber;
-  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.firstName !== undefined || body.middleName !== undefined || body.lastName !== undefined || body.fullName !== undefined) {
+    const { firstName, middleName, lastName, fullName } = resolveNames(body);
+    if (firstName) update.firstName = firstName;
+    if (middleName !== undefined) update.middleName = middleName;
+    if (lastName) update.lastName = lastName;
+    if (fullName) update.fullName = fullName;
+  }
   if (body.nationality !== undefined || body.citizenship !== undefined) update.nationality = body.nationality || body.citizenship;
   if (body.citizenship !== undefined) update.citizenship = body.citizenship;
   if (body.issueDate !== undefined || body.date !== undefined) update.issueDate = body.issueDate || body.date;
@@ -138,7 +204,13 @@ function cleanVisaUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.visaNumber !== undefined) update.visaNumber = body.visaNumber;
   if (body.passportNumber !== undefined) update.passportNumber = body.passportNumber;
-  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.firstName !== undefined || body.middleName !== undefined || body.lastName !== undefined || body.fullName !== undefined) {
+    const { firstName, middleName, lastName, fullName } = resolveNames(body);
+    if (firstName) update.firstName = firstName;
+    if (middleName !== undefined) update.middleName = middleName;
+    if (lastName) update.lastName = lastName;
+    if (fullName) update.fullName = fullName;
+  }
   if (body.nationality !== undefined || body.citizenship !== undefined) update.nationality = body.nationality || body.citizenship;
   if (body.citizenship !== undefined) update.citizenship = body.citizenship;
   if (body.visaType !== undefined || body.serviceProvided !== undefined) update.visaType = body.visaType || body.serviceProvided;
@@ -161,16 +233,30 @@ function cleanEoidUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.eoidNumber !== undefined || body.personalIdNo !== undefined) update.eoidNumber = body.eoidNumber || body.personalIdNo;
   if (body.passportNumber !== undefined) update.passportNumber = body.passportNumber;
-  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.firstName !== undefined || body.middleName !== undefined || body.lastName !== undefined || body.fullName !== undefined) {
+    const { firstName, middleName, lastName, fullName } = resolveNames(body);
+    if (firstName) update.firstName = firstName;
+    if (middleName !== undefined) update.middleName = middleName;
+    if (lastName) update.lastName = lastName;
+    if (fullName) update.fullName = fullName;
+  }
   if (body.nationality !== undefined || body.citizenship !== undefined) update.nationality = body.nationality || body.citizenship;
   if (body.citizenship !== undefined) update.citizenship = body.citizenship;
   if (body.organization !== undefined || body.serviceProvided !== undefined) update.organization = body.organization || body.serviceProvided;
   if (body.issueDate !== undefined || body.date !== undefined) update.issueDate = body.issueDate || body.date;
   if (body.status !== undefined) update.status = body.status;
   if (body.remarks !== undefined || body.notes !== undefined) update.remarks = body.remarks || body.notes;
-  if (body.eoidType !== undefined) update.eoidType = body.eoidType;
+  if (body.eoidType !== undefined) {
+    update.eoidType = body.eoidType === "Underage" || body.eoidType === "Underage EOID" ? "Underage" : "Normal";
+  }
   if (body.guardianId !== undefined) update.guardianId = body.guardianId;
-  if (body.guardianFullName !== undefined) update.guardianFullName = body.guardianFullName;
+  if (body.guardianFirstName !== undefined || body.guardianMiddleName !== undefined || body.guardianLastName !== undefined || body.guardianFullName !== undefined) {
+    const { guardianFirstName, guardianMiddleName, guardianLastName, guardianFullName } = resolveGuardianNames(body);
+    if (guardianFirstName) update.guardianFirstName = guardianFirstName;
+    if (guardianMiddleName !== undefined) update.guardianMiddleName = guardianMiddleName;
+    if (guardianLastName) update.guardianLastName = guardianLastName;
+    if (guardianFullName) update.guardianFullName = guardianFullName;
+  }
   if (body.guardianPassportNumber !== undefined) update.guardianPassportNumber = body.guardianPassportNumber;
   if (body.guardianRelationship !== undefined) update.guardianRelationship = body.guardianRelationship;
   if (body.dob !== undefined) update.dob = body.dob;
@@ -189,8 +275,16 @@ function cleanResidenceCancellationUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.shelfNo !== undefined) update.shelfNo = body.shelfNo;
   if (body.boxNumber !== undefined) update.boxNumber = body.boxNumber;
-  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.firstName !== undefined || body.middleName !== undefined || body.lastName !== undefined || body.fullName !== undefined) {
+    const { firstName, middleName, lastName, fullName } = resolveNames(body);
+    if (firstName) update.firstName = firstName;
+    if (middleName !== undefined) update.middleName = middleName;
+    if (lastName) update.lastName = lastName;
+    if (fullName) update.fullName = fullName;
+  }
   if (body.citizenship !== undefined || body.nationality !== undefined) update.citizenship = body.citizenship || body.nationality;
+  if (body.nationality !== undefined) update.nationality = body.nationality;
+  if (body.sex !== undefined) update.sex = body.sex;
   if (body.dateOfRecord !== undefined || body.date !== undefined) update.dateOfRecord = body.dateOfRecord || body.date;
   if (body.birthDate !== undefined || body.dob !== undefined) update.birthDate = body.birthDate || body.dob;
   if (body.personalIdNo !== undefined) update.personalIdNo = body.personalIdNo;
@@ -211,7 +305,13 @@ function cleanResidenceUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.residenceIdNumber !== undefined || body.personalIdNo !== undefined) update.residenceIdNumber = body.residenceIdNumber || body.personalIdNo;
   if (body.passportNumber !== undefined) update.passportNumber = body.passportNumber;
-  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.firstName !== undefined || body.middleName !== undefined || body.lastName !== undefined || body.fullName !== undefined) {
+    const { firstName, middleName, lastName, fullName } = resolveNames(body);
+    if (firstName) update.firstName = firstName;
+    if (middleName !== undefined) update.middleName = middleName;
+    if (lastName) update.lastName = lastName;
+    if (fullName) update.fullName = fullName;
+  }
   if (body.nationality !== undefined || body.citizenship !== undefined) update.nationality = body.nationality || body.citizenship;
   if (body.citizenship !== undefined) update.citizenship = body.citizenship;
   if (body.residenceType !== undefined || body.idType !== undefined) update.residenceType = body.residenceType || body.idType;
@@ -234,7 +334,13 @@ function cleanEtdUpdate(body: any) {
   const update: any = { updatedAt: new Date() };
   if (body.etdNumber !== undefined || body.personalIdNo !== undefined) update.etdNumber = body.etdNumber || body.personalIdNo;
   if (body.passportNumber !== undefined) update.passportNumber = body.passportNumber;
-  if (body.fullName !== undefined) update.fullName = body.fullName;
+  if (body.firstName !== undefined || body.middleName !== undefined || body.lastName !== undefined || body.fullName !== undefined) {
+    const { firstName, middleName, lastName, fullName } = resolveNames(body);
+    if (firstName) update.firstName = firstName;
+    if (middleName !== undefined) update.middleName = middleName;
+    if (lastName) update.lastName = lastName;
+    if (fullName) update.fullName = fullName;
+  }
   if (body.nationality !== undefined || body.citizenship !== undefined) update.nationality = body.nationality || body.citizenship;
   if (body.citizenship !== undefined) update.citizenship = body.citizenship;
   if (body.destinationCountry !== undefined) update.destinationCountry = body.destinationCountry;
@@ -1350,7 +1456,7 @@ async function startServer() {
       const body = req.body || {};
       const eritreanIdNumber = (body.eritreanIdNumber || body.personalIdNo || ("ERID-" + Math.floor(100000 + Math.random() * 900000))).trim();
       const passportNumber = (body.passportNumber || "EP" + Math.floor(100000 + Math.random() * 900000)).trim();
-      const fullName = (body.fullName || "Applicant Name").trim();
+      const { firstName, middleName, lastName, fullName } = resolveNames(body);
       const citizenship = (body.citizenship || body.nationality || "ETHIOPIA").trim();
 
       // Check for duplicates (bypass if forceSave)
@@ -1376,13 +1482,16 @@ async function startServer() {
       const payload: any = {
         eritreanIdNumber,
         passportNumber,
-        fullName,
+        firstName,
+        middleName,
+        lastName,
+        fullName: fullName || "Applicant Name",
         issueDate: body.issueDate || new Date().toISOString().split("T")[0],
         status: body.status || "Active",
         shelfNo: body.shelfNo || "Shelf A1",
         boxNumber: body.boxNumber || "ERID-B1-01",
         personalIdNo: body.personalIdNo || eritreanIdNumber,
-        sex: body.sex || "M",
+        sex: body.sex || "Male",
         citizenship,
         requestNumber: body.requestNumber || "66793",
         serviceProvided: body.serviceProvided || "ERITREAN ID REGISTRATION",
@@ -1499,7 +1608,7 @@ async function startServer() {
       const db = getDb();
       const body = req.body || {};
       const alienPassportNumber = (body.alienPassportNumber || body.personalIdNo || ("AP-" + Math.floor(100000 + Math.random() * 900000))).trim();
-      const fullName = (body.fullName || "Applicant Name").trim();
+      const { firstName, middleName, lastName, fullName } = resolveNames(body);
       const nationality = (body.nationality || body.citizenship || "ETHIOPIA").trim();
 
       // Duplicate Check (bypass if forceSave)
@@ -1524,8 +1633,12 @@ async function startServer() {
 
       const payload: any = {
         alienPassportNumber,
-        fullName,
+        firstName,
+        middleName,
+        lastName,
+        fullName: fullName || "Applicant Name",
         nationality,
+        sex: body.sex || "Male",
         issueDate: body.issueDate || body.dateOfRecord || new Date().toISOString().split("T")[0],
         expiryDate: body.expiryDate || new Date(Date.now() + 365 * 2 * 86400000).toISOString().split("T")[0],
         status: body.status || "Active",
@@ -1658,7 +1771,7 @@ async function startServer() {
       const body = req.body || {};
       const visaNumber = (body.visaNumber || ("EV-" + Math.floor(100000 + Math.random() * 900000))).trim();
       const passportNumber = (body.passportNumber || "EP" + Math.floor(100000 + Math.random() * 900000)).trim();
-      const fullName = (body.fullName || "Applicant Name").trim();
+      const { firstName, middleName, lastName, fullName } = resolveNames(body);
       const nationality = (body.nationality || body.citizenship || "UNITED STATES").trim();
 
       // Duplicate Check (bypass if forceSave)
@@ -1684,8 +1797,12 @@ async function startServer() {
       const payload: any = {
         visaNumber,
         passportNumber,
-        fullName,
+        firstName,
+        middleName,
+        lastName,
+        fullName: fullName || "Applicant Name",
         nationality,
+        sex: body.sex || "Male",
         visaType: body.visaType || body.serviceProvided || "Tourist",
         issueDate: body.issueDate || new Date().toISOString().split("T")[0],
         expiryDate: body.expiryDate || new Date(Date.now() + 90 * 86400000).toISOString().split("T")[0],
@@ -1804,7 +1921,8 @@ async function startServer() {
       const body = req.body || {};
       const eoidNumber = (body.eoidNumber || body.personalIdNo || ("PID-EOID-" + Math.floor(100000 + Math.random() * 900000))).trim();
       const passportNumber = (body.passportNumber || "EP" + Math.floor(100000 + Math.random() * 900000)).trim();
-      const fullName = (body.fullName || "Applicant Name").trim();
+      const { firstName, middleName, lastName, fullName } = resolveNames(body);
+      const { guardianFirstName, guardianMiddleName, guardianLastName, guardianFullName } = resolveGuardianNames(body);
       const nationality = (body.nationality || body.citizenship || "UNITED STATES").trim();
 
       // Duplicate Check (bypass if forceSave)
@@ -1827,19 +1945,27 @@ async function startServer() {
         }
       }
 
+      const eoidType = body.eoidType === "Underage" || body.eoidType === "Underage EOID" ? "Underage" : "Normal";
+
       const payload: any = {
         eoidNumber,
         passportNumber,
-        fullName,
+        firstName,
+        middleName,
+        lastName,
+        fullName: fullName || "Applicant Name",
         nationality,
         organization: body.organization || body.serviceProvided || "EOID Issuance",
-        eoidType: body.eoidType || "Normal EOID",
+        eoidType,
         guardianId: body.guardianId || null,
-        guardianFullName: body.guardianFullName || "",
+        guardianFirstName: guardianFirstName || "",
+        guardianMiddleName: guardianMiddleName || "",
+        guardianLastName: guardianLastName || "",
+        guardianFullName: guardianFullName || body.guardianFullName || "",
         guardianPassportNumber: body.guardianPassportNumber || "",
         guardianRelationship: body.guardianRelationship || "Father",
         dob: body.dob || "",
-        sex: body.sex || "M",
+        sex: body.sex || "Male",
         shelfNo: body.shelfNo || "Shelf A3",
         boxNumber: body.boxNumber || "EOID-B1-02",
         personalIdNo: body.personalIdNo || eoidNumber,
@@ -1959,7 +2085,7 @@ async function startServer() {
       const body = req.body || {};
       const residenceIdNumber = (body.residenceIdNumber || body.personalIdNo || ("PID-RES-" + Math.floor(100000 + Math.random() * 900000))).trim();
       const passportNumber = (body.passportNumber || "EP" + Math.floor(100000 + Math.random() * 900000)).trim();
-      const fullName = (body.fullName || "Applicant Name").trim();
+      const { firstName, middleName, lastName, fullName } = resolveNames(body);
       const nationality = (body.nationality || body.citizenship || "ETHIOPIA").trim();
 
       // Duplicate Check (bypass if forceSave)
@@ -1985,8 +2111,12 @@ async function startServer() {
       const payload: any = {
         residenceIdNumber,
         passportNumber,
-        fullName,
+        firstName,
+        middleName,
+        lastName,
+        fullName: fullName || "Applicant Name",
         nationality,
+        sex: body.sex || "Male",
         residenceType: body.residenceType || body.idType || "Temporary",
         address: body.address || "Addis Ababa",
         issueDate: body.issueDate || body.dateOfRecord || new Date().toISOString().split("T")[0],
@@ -2101,7 +2231,7 @@ async function startServer() {
     try {
       const db = getDb();
       const body = req.body || {};
-      const fullName = (body.fullName || "Applicant Name").trim();
+      const { firstName, middleName, lastName, fullName } = resolveNames(body);
       const citizenship = (body.citizenship || body.nationality || "ETHIOPIA").trim();
       const requestNumber = (body.requestNumber || `REQ-RC-${Date.now()}`).trim();
       const personalIdNo = (body.personalIdNo || `PID-RC-${Math.floor(100000 + Math.random() * 900000)}`).trim();
@@ -2109,8 +2239,12 @@ async function startServer() {
       const payload: any = {
         shelfNo: body.shelfNo || "Shelf A7",
         boxNumber: body.boxNumber || "RC-B1-01",
-        fullName,
+        firstName,
+        middleName,
+        lastName,
+        fullName: fullName || "Applicant Name",
         citizenship,
+        sex: body.sex || "Male",
         dateOfRecord: body.dateOfRecord || body.date || new Date().toISOString().split("T")[0],
         birthDate: body.birthDate || body.dob || "1990-01-01",
         personalIdNo,
@@ -2235,7 +2369,7 @@ async function startServer() {
       const body = req.body || {};
       const etdNumber = (body.etdNumber || body.personalIdNo || ("PID-ETD-" + Math.floor(100000 + Math.random() * 900000))).trim();
       const passportNumber = (body.passportNumber || "EP" + Math.floor(100000 + Math.random() * 900000)).trim();
-      const fullName = (body.fullName || "Applicant Name").trim();
+      const { firstName, middleName, lastName, fullName } = resolveNames(body);
       const nationality = (body.nationality || body.citizenship || "ETHIOPIA").trim();
 
       // Duplicate Check (bypass if forceSave)
@@ -2261,8 +2395,12 @@ async function startServer() {
       const payload: any = {
         etdNumber,
         passportNumber,
-        fullName,
+        firstName,
+        middleName,
+        lastName,
+        fullName: fullName || "Applicant Name",
         nationality,
+        sex: body.sex || "Male",
         destinationCountry: body.destinationCountry || "ETHIOPIA",
         reasonForEtd: body.reasonForEtd || body.reasonForIssue || body.serviceProvided || "Emergency Return",
         etdType: body.etdType || body.etd_type || "RRS",

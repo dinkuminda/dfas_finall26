@@ -628,6 +628,24 @@ export default function RecordDetailModal({
                   <span className="text-slate-400 font-medium">Personal ID No:</span>
                   <span className="font-bold text-blue-600 font-mono tracking-tight">{personalIdNo}</span>
                 </div>
+                {(raw.firstName || record.firstName || raw.lastName || record.lastName) && (
+                  <>
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <span className="text-slate-400 font-medium">First Name:</span>
+                      <span className="font-bold text-slate-800 uppercase tracking-tight">{raw.firstName || record.firstName || "—"}</span>
+                    </div>
+                    {(raw.middleName || record.middleName) && (
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span className="text-slate-400 font-medium">Middle Name:</span>
+                        <span className="font-bold text-slate-800 uppercase tracking-tight">{raw.middleName || record.middleName}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <span className="text-slate-400 font-medium">Last Name:</span>
+                      <span className="font-bold text-slate-800 uppercase tracking-tight">{raw.lastName || record.lastName || "—"}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-slate-400 font-medium">Full Name:</span>
                   <span className="font-black text-slate-900 uppercase tracking-tight">{fullName}</span>

@@ -1296,6 +1296,9 @@ export default function App() {
     personalIdNo: "",
     visaNumber: "",
     passportNumber: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
     sex: "M",
     nationality: "",
@@ -1325,6 +1328,9 @@ export default function App() {
     personalIdNo: "",
     eritreanIdNumber: "",
     passportNumber: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
     sex: "M",
     citizenship: "",
@@ -1354,6 +1360,9 @@ export default function App() {
     boxNumber: "",
     eoidNumber: "",
     personalIdNo: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
     sex: "M",
     nationality: "",
@@ -1366,8 +1375,11 @@ export default function App() {
     dob: "",
     serviceProvided: "EOID Issuance",
     status: "Active",
-    eoidType: "Normal EOID",
+    eoidType: "Normal",
     guardianId: "",
+    guardianFirstName: "",
+    guardianMiddleName: "",
+    guardianLastName: "",
     guardianFullName: "",
     guardianPassportNumber: "",
     guardianRelationship: "Father",
@@ -1392,6 +1404,9 @@ export default function App() {
     shelfNo: "",
     boxNumber: "AP-B1-02",
     personalIdNo: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
     sex: "M",
     citizenship: "",
@@ -1418,6 +1433,9 @@ export default function App() {
     shelfNo: "",
     boxNumber: "RES-B1-02",
     personalIdNo: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
     sex: "M",
     citizenship: "",
@@ -1445,7 +1463,11 @@ export default function App() {
   const [newResidenceCancellation, setNewResidenceCancellation] = useState({
     shelfNo: "",
     boxNumber: "RC-B1-01",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
+    sex: "M",
     citizenship: "",
     dateOfRecord: "",
     birthDate: "",
@@ -1470,6 +1492,9 @@ export default function App() {
     shelfNo: "",
     boxNumber: "ETD-B1-03",
     personalIdNo: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
     sex: "M",
     citizenship: "",
@@ -1496,6 +1521,9 @@ export default function App() {
     shelfNo: "",
     boxNumber: "YC-B1-02",
     personalIdNo: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     fullName: "",
     sex: "M",
     citizenship: "",
@@ -6334,16 +6362,83 @@ export default function App() {
 
             <form onSubmit={handleSaveEditedRecord} className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                {/* Full Name */}
-                <div className="space-y-1 col-span-1 sm:col-span-2">
+                {/* First Name (Given Name - ICAO Standard) */}
+                <div className="space-y-1">
                   <label className="block text-[11px] font-black text-slate-600 uppercase">
-                    Full Name
+                    First Name / Given Name <span className="text-red-500">*</span>
                   </label>
                   <input
                     required
                     type="text"
-                    value={editingRecord.fullName || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, fullName: e.target.value })}
+                    placeholder="e.g. HASAN"
+                    value={
+                      editingRecord.firstName !== undefined
+                        ? editingRecord.firstName
+                        : (editingRecord.fullName || "").split(" ")[0] || ""
+                    }
+                    onChange={(e) => {
+                      const firstName = e.target.value;
+                      const parts = (editingRecord.fullName || "").split(" ");
+                      const middleName = editingRecord.middleName !== undefined ? editingRecord.middleName : (parts.length > 2 ? parts.slice(1, -1).join(" ") : "");
+                      const lastName = editingRecord.lastName !== undefined ? editingRecord.lastName : (parts.length > 1 ? parts[parts.length - 1] : "");
+                      const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                      setEditingRecord({ ...editingRecord, firstName, fullName });
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                  />
+                </div>
+
+                {/* Middle Name (Father's Name - ICAO Standard) */}
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-black text-slate-600 uppercase">
+                    Middle Name / Father's Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. ABDU"
+                    value={
+                      editingRecord.middleName !== undefined
+                        ? editingRecord.middleName
+                        : (editingRecord.fullName || "").split(" ").length > 2
+                        ? (editingRecord.fullName || "").split(" ").slice(1, -1).join(" ")
+                        : ""
+                    }
+                    onChange={(e) => {
+                      const middleName = e.target.value;
+                      const parts = (editingRecord.fullName || "").split(" ");
+                      const firstName = editingRecord.firstName !== undefined ? editingRecord.firstName : parts[0] || "";
+                      const lastName = editingRecord.lastName !== undefined ? editingRecord.lastName : (parts.length > 1 ? parts[parts.length - 1] : "");
+                      const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                      setEditingRecord({ ...editingRecord, middleName, fullName });
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                  />
+                </div>
+
+                {/* Last Name (Surname - ICAO Standard) */}
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-black text-slate-600 uppercase">
+                    Last Name / Surname <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    placeholder="e.g. MOHAMMED"
+                    value={
+                      editingRecord.lastName !== undefined
+                        ? editingRecord.lastName
+                        : (editingRecord.fullName || "").split(" ").length > 1
+                        ? (editingRecord.fullName || "").split(" ").slice(-1)[0]
+                        : ""
+                    }
+                    onChange={(e) => {
+                      const lastName = e.target.value;
+                      const parts = (editingRecord.fullName || "").split(" ");
+                      const firstName = editingRecord.firstName !== undefined ? editingRecord.firstName : parts[0] || "";
+                      const middleName = editingRecord.middleName !== undefined ? editingRecord.middleName : (parts.length > 2 ? parts.slice(1, -1).join(" ") : "");
+                      const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                      setEditingRecord({ ...editingRecord, lastName, fullName });
+                    }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
                   />
                 </div>
@@ -6638,17 +6733,64 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Full name */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  {/* First Name (Given Name - ICAO Standard) */}
+                  <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Full name <span className="text-red-500">*</span>
+                      First Name / Given Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Hasan Abdu"
-                      value={newVisa.fullName}
-                      onChange={(e) => setNewVisa({ ...newVisa, fullName: e.target.value })}
+                      placeholder="e.g. HASAN"
+                      value={newVisa.firstName || ""}
+                      onChange={(e) => {
+                        const firstName = e.target.value;
+                        const middleName = newVisa.middleName || "";
+                        const lastName = newVisa.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewVisa({ ...newVisa, firstName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Middle Name (Father's Name - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Middle Name / Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. ABDU"
+                      value={newVisa.middleName || ""}
+                      onChange={(e) => {
+                        const middleName = e.target.value;
+                        const firstName = newVisa.firstName || "";
+                        const lastName = newVisa.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewVisa({ ...newVisa, middleName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Last Name (Surname - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Last Name / Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. MOHAMMED"
+                      value={newVisa.lastName || ""}
+                      onChange={(e) => {
+                        const lastName = e.target.value;
+                        const firstName = newVisa.firstName || "";
+                        const middleName = newVisa.middleName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewVisa({ ...newVisa, lastName, fullName });
+                      }}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition"
                     />
                   </div>
@@ -6969,17 +7111,64 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Full name */}
+                  {/* First Name (Given Name - ICAO Standard) */}
                   <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Full name <span className="text-red-500">*</span>
+                      First Name / Given Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Abebe Bekele"
-                      value={newEoid.fullName}
-                      onChange={(e) => setNewEoid({ ...newEoid, fullName: e.target.value })}
+                      placeholder="e.g. ABEBE"
+                      value={newEoid.firstName || ""}
+                      onChange={(e) => {
+                        const firstName = e.target.value;
+                        const middleName = newEoid.middleName || "";
+                        const lastName = newEoid.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEoid({ ...newEoid, firstName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Middle Name (Father's Name - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Middle Name / Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. BEKELE"
+                      value={newEoid.middleName || ""}
+                      onChange={(e) => {
+                        const middleName = e.target.value;
+                        const firstName = newEoid.firstName || "";
+                        const lastName = newEoid.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEoid({ ...newEoid, middleName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Last Name (Surname - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Last Name / Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. DESTA"
+                      value={newEoid.lastName || ""}
+                      onChange={(e) => {
+                        const lastName = e.target.value;
+                        const firstName = newEoid.firstName || "";
+                        const middleName = newEoid.middleName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEoid({ ...newEoid, lastName, fullName });
+                      }}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
                     />
                   </div>
@@ -7141,22 +7330,66 @@ export default function App() {
                           Underage EOID
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="space-y-1">
                           <label className="block text-[10px] font-black text-amber-900 uppercase">
-                            Guardian Full Name
+                            Guardian First Name / Given Name <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"
-                            placeholder="e.g. Aster Kebede"
-                            value={newEoid.guardianFullName}
-                            onChange={(e) => setNewEoid({ ...newEoid, guardianFullName: e.target.value })}
+                            placeholder="e.g. ASTER"
+                            value={newEoid.guardianFirstName || ""}
+                            onChange={(e) => {
+                              const guardianFirstName = e.target.value;
+                              const guardianMiddleName = newEoid.guardianMiddleName || "";
+                              const guardianLastName = newEoid.guardianLastName || "";
+                              const guardianFullName = [guardianFirstName, guardianMiddleName, guardianLastName].filter(Boolean).join(" ");
+                              setNewEoid({ ...newEoid, guardianFirstName, guardianFullName });
+                            }}
                             className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-bold uppercase focus:border-amber-600 outline-none"
                           />
                         </div>
                         <div className="space-y-1">
                           <label className="block text-[10px] font-black text-amber-900 uppercase">
-                            Guardian Passport / ID
+                            Guardian Middle Name
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. KEBEDE"
+                            value={newEoid.guardianMiddleName || ""}
+                            onChange={(e) => {
+                              const guardianMiddleName = e.target.value;
+                              const guardianFirstName = newEoid.guardianFirstName || "";
+                              const guardianLastName = newEoid.guardianLastName || "";
+                              const guardianFullName = [guardianFirstName, guardianMiddleName, guardianLastName].filter(Boolean).join(" ");
+                              setNewEoid({ ...newEoid, guardianMiddleName, guardianFullName });
+                            }}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-bold uppercase focus:border-amber-600 outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[10px] font-black text-amber-900 uppercase">
+                            Guardian Last Name / Surname <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. HAILE"
+                            value={newEoid.guardianLastName || ""}
+                            onChange={(e) => {
+                              const guardianLastName = e.target.value;
+                              const guardianFirstName = newEoid.guardianFirstName || "";
+                              const guardianMiddleName = newEoid.guardianMiddleName || "";
+                              const guardianFullName = [guardianFirstName, guardianMiddleName, guardianLastName].filter(Boolean).join(" ");
+                              setNewEoid({ ...newEoid, guardianLastName, guardianFullName });
+                            }}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-slate-900 text-xs font-bold uppercase focus:border-amber-600 outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                        <div className="space-y-1">
+                          <label className="block text-[10px] font-black text-amber-900 uppercase">
+                            Guardian Passport / ID <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"
@@ -7331,17 +7564,64 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Full name */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  {/* First Name (Given Name - ICAO Standard) */}
+                  <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Full name <span className="text-red-500">*</span>
+                      First Name / Given Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Hasan Abdu"
-                      value={newAlien.fullName}
-                      onChange={(e) => setNewAlien({ ...newAlien, fullName: e.target.value })}
+                      placeholder="e.g. HASAN"
+                      value={newAlien.firstName || ""}
+                      onChange={(e) => {
+                        const firstName = e.target.value;
+                        const middleName = newAlien.middleName || "";
+                        const lastName = newAlien.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewAlien({ ...newAlien, firstName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-purple-600 focus:ring-1 focus:ring-purple-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Middle Name (Father's Name - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Middle Name / Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. ABDU"
+                      value={newAlien.middleName || ""}
+                      onChange={(e) => {
+                        const middleName = e.target.value;
+                        const firstName = newAlien.firstName || "";
+                        const lastName = newAlien.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewAlien({ ...newAlien, middleName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-purple-600 focus:ring-1 focus:ring-purple-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Last Name (Surname - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Last Name / Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. MOHAMMED"
+                      value={newAlien.lastName || ""}
+                      onChange={(e) => {
+                        const lastName = e.target.value;
+                        const firstName = newAlien.firstName || "";
+                        const middleName = newAlien.middleName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewAlien({ ...newAlien, lastName, fullName });
+                      }}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-purple-600 focus:ring-1 focus:ring-purple-600 outline-none transition"
                     />
                   </div>
@@ -7556,17 +7836,64 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Full name */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  {/* First Name (Given Name - ICAO Standard) */}
+                  <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Full name <span className="text-red-500">*</span>
+                      First Name / Given Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Hasan Abdu"
-                      value={newResidence.fullName}
-                      onChange={(e) => setNewResidence({ ...newResidence, fullName: e.target.value })}
+                      placeholder="e.g. HASAN"
+                      value={newResidence.firstName || ""}
+                      onChange={(e) => {
+                        const firstName = e.target.value;
+                        const middleName = newResidence.middleName || "";
+                        const lastName = newResidence.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewResidence({ ...newResidence, firstName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Middle Name (Father's Name - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Middle Name / Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. ABDU"
+                      value={newResidence.middleName || ""}
+                      onChange={(e) => {
+                        const middleName = e.target.value;
+                        const firstName = newResidence.firstName || "";
+                        const lastName = newResidence.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewResidence({ ...newResidence, middleName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Last Name (Surname - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Last Name / Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. MOHAMMED"
+                      value={newResidence.lastName || ""}
+                      onChange={(e) => {
+                        const lastName = e.target.value;
+                        const firstName = newResidence.firstName || "";
+                        const middleName = newResidence.middleName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewResidence({ ...newResidence, lastName, fullName });
+                      }}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-none transition"
                     />
                   </div>
@@ -7576,30 +7903,16 @@ export default function App() {
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
                       Gender <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setNewResidence({ ...newResidence, sex: "M" })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${
-                          newResidence.sex === "M"
-                            ? "bg-emerald-600 text-white border-emerald-600"
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        MALE
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNewResidence({ ...newResidence, sex: "F" })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${
-                          newResidence.sex === "F"
-                            ? "bg-emerald-600 text-white border-emerald-600"
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        FEMALE
-                      </button>
-                    </div>
+                    <select
+                      required
+                      value={newResidence.sex || "M"}
+                      onChange={(e) => setNewResidence({ ...newResidence, sex: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-none transition cursor-pointer"
+                    >
+                      <option value="M">Male (M)</option>
+                      <option value="F">Female (F)</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
 
                   {/* Citizenship */}
@@ -7808,19 +8121,83 @@ export default function App() {
                     </p>
                   </div>
 
-                  {/* Fullname */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  {/* First Name (Given Name - ICAO Standard) */}
+                  <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Fullname <span className="text-red-500">*</span>
+                      First Name / Given Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Samuel Yohannes Bekele"
-                      value={newResidenceCancellation.fullName}
-                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, fullName: e.target.value })}
+                      placeholder="e.g. SAMUEL"
+                      value={newResidenceCancellation.firstName || ""}
+                      onChange={(e) => {
+                        const firstName = e.target.value;
+                        const middleName = newResidenceCancellation.middleName || "";
+                        const lastName = newResidenceCancellation.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewResidenceCancellation({ ...newResidenceCancellation, firstName, fullName });
+                      }}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
                     />
+                  </div>
+
+                  {/* Middle Name (Father's Name - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Middle Name / Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. YOHANNES"
+                      value={newResidenceCancellation.middleName || ""}
+                      onChange={(e) => {
+                        const middleName = e.target.value;
+                        const firstName = newResidenceCancellation.firstName || "";
+                        const lastName = newResidenceCancellation.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewResidenceCancellation({ ...newResidenceCancellation, middleName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Last Name (Surname - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Last Name / Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. BEKELE"
+                      value={newResidenceCancellation.lastName || ""}
+                      onChange={(e) => {
+                        const lastName = e.target.value;
+                        const firstName = newResidenceCancellation.firstName || "";
+                        const middleName = newResidenceCancellation.middleName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewResidenceCancellation({ ...newResidenceCancellation, lastName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Gender */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Gender <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      required
+                      value={newResidenceCancellation.sex || "M"}
+                      onChange={(e) => setNewResidenceCancellation({ ...newResidenceCancellation, sex: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition cursor-pointer"
+                    >
+                      <option value="M">Male (M)</option>
+                      <option value="F">Female (F)</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
 
                   {/* Citizenship */}
@@ -8043,17 +8420,64 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Full name */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  {/* First Name (Given Name - ICAO Standard) */}
+                  <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Full name <span className="text-red-500">*</span>
+                      First Name / Given Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Hasan Abdu"
-                      value={newEtd.fullName}
-                      onChange={(e) => setNewEtd({ ...newEtd, fullName: e.target.value })}
+                      placeholder="e.g. HASAN"
+                      value={newEtd.firstName || ""}
+                      onChange={(e) => {
+                        const firstName = e.target.value;
+                        const middleName = newEtd.middleName || "";
+                        const lastName = newEtd.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEtd({ ...newEtd, firstName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Middle Name (Father's Name - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Middle Name / Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. ABDU"
+                      value={newEtd.middleName || ""}
+                      onChange={(e) => {
+                        const middleName = e.target.value;
+                        const firstName = newEtd.firstName || "";
+                        const lastName = newEtd.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEtd({ ...newEtd, middleName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
+                    />
+                  </div>
+
+                  {/* Last Name (Surname - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Last Name / Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. MOHAMMED"
+                      value={newEtd.lastName || ""}
+                      onChange={(e) => {
+                        const lastName = e.target.value;
+                        const firstName = newEtd.firstName || "";
+                        const middleName = newEtd.middleName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEtd({ ...newEtd, lastName, fullName });
+                      }}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition"
                     />
                   </div>
@@ -8063,30 +8487,16 @@ export default function App() {
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
                       Gender <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setNewEtd({ ...newEtd, sex: "M" })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${
-                          newEtd.sex === "M"
-                            ? "bg-amber-600 text-white border-amber-600"
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        MALE
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNewEtd({ ...newEtd, sex: "F" })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${
-                          newEtd.sex === "F"
-                            ? "bg-amber-600 text-white border-amber-600"
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        FEMALE
-                      </button>
-                    </div>
+                    <select
+                      required
+                      value={newEtd.sex || "M"}
+                      onChange={(e) => setNewEtd({ ...newEtd, sex: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-amber-600 focus:ring-1 focus:ring-amber-600 outline-none transition cursor-pointer"
+                    >
+                      <option value="M">Male (M)</option>
+                      <option value="F">Female (F)</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
 
                   {/* Citizenship */}
@@ -8341,17 +8751,64 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Full name */}
-                  <div className="space-y-1 col-span-1 sm:col-span-2">
+                  {/* First Name (Given Name - ICAO Standard) */}
+                  <div className="space-y-1">
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
-                      Full name <span className="text-red-500">*</span>
+                      First Name / Given Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       required
                       type="text"
-                      placeholder="e.g. Hasan Abdu"
-                      value={newEritrean.fullName}
-                      onChange={(e) => setNewEritrean({ ...newEritrean, fullName: e.target.value })}
+                      placeholder="e.g. HASAN"
+                      value={newEritrean.firstName || ""}
+                      onChange={(e) => {
+                        const firstName = e.target.value;
+                        const middleName = newEritrean.middleName || "";
+                        const lastName = newEritrean.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEritrean({ ...newEritrean, firstName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-[#1b8058] focus:ring-1 focus:ring-[#1b8058] outline-none transition"
+                    />
+                  </div>
+
+                  {/* Middle Name (Father's Name - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Middle Name / Father's Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. ABDU"
+                      value={newEritrean.middleName || ""}
+                      onChange={(e) => {
+                        const middleName = e.target.value;
+                        const firstName = newEritrean.firstName || "";
+                        const lastName = newEritrean.lastName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEritrean({ ...newEritrean, middleName, fullName });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-[#1b8058] focus:ring-1 focus:ring-[#1b8058] outline-none transition"
+                    />
+                  </div>
+
+                  {/* Last Name (Surname - ICAO Standard) */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black text-slate-600 uppercase">
+                      Last Name / Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. MOHAMMED"
+                      value={newEritrean.lastName || ""}
+                      onChange={(e) => {
+                        const lastName = e.target.value;
+                        const firstName = newEritrean.firstName || "";
+                        const middleName = newEritrean.middleName || "";
+                        const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+                        setNewEritrean({ ...newEritrean, lastName, fullName });
+                      }}
                       className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-extrabold uppercase focus:bg-white focus:border-[#1b8058] focus:ring-1 focus:ring-[#1b8058] outline-none transition"
                     />
                   </div>
@@ -8361,30 +8818,16 @@ export default function App() {
                     <label className="block text-[11px] font-black text-slate-600 uppercase">
                       Gender <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setNewEritrean({ ...newEritrean, sex: "M" })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${
-                          newEritrean.sex === "M"
-                            ? "bg-[#1b8058] text-white border-[#1b8058]"
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        MALE
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNewEritrean({ ...newEritrean, sex: "F" })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${
-                          newEritrean.sex === "F"
-                            ? "bg-[#1b8058] text-white border-[#1b8058]"
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        FEMALE
-                      </button>
-                    </div>
+                    <select
+                      required
+                      value={newEritrean.sex || "M"}
+                      onChange={(e) => setNewEritrean({ ...newEritrean, sex: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-900 font-bold focus:bg-white focus:border-[#1b8058] focus:ring-1 focus:ring-[#1b8058] outline-none transition cursor-pointer"
+                    >
+                      <option value="M">Male (M)</option>
+                      <option value="F">Female (F)</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
 
                   {/* Citizenship */}

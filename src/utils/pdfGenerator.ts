@@ -5,6 +5,9 @@ export interface RecordDetailData {
   shelfNo?: string;
   boxNumber?: string;
   personalIdNo?: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
   fullName: string;
   sex?: string;
   citizenship?: string;
@@ -23,6 +26,10 @@ export interface RecordDetailData {
   notes?: string;
   eoidType?: string;
   etdType?: string;
+  guardianId?: string;
+  guardianFirstName?: string;
+  guardianMiddleName?: string;
+  guardianLastName?: string;
   guardianFullName?: string;
   guardianPassportNumber?: string;
   guardianRelationship?: string;
